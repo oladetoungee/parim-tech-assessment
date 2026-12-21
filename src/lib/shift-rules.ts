@@ -18,9 +18,7 @@ export const NOTES_MAX = 120;
 
 /** Characters as a person counts them, so an emoji is one. */
 export function countCharacters(text: string): number {
-  let count = 0;
-  for (const _ of new Intl.Segmenter("en", { granularity: "grapheme" }).segment(text)) count++;
-  return count;
+  return [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(text)].length;
 }
 
 export type ShiftTimes = {

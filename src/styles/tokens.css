@@ -121,6 +121,7 @@
   --spacing-fab: 3.5rem; /* 56: the round add button */
   --spacing-avatar-lg: 3.25rem; /* 52: avatar in an assignee card */
   --spacing-notes: 10.25rem; /* 164: notes box */
+  --spacing-select-trigger: var(--radix-select-trigger-width); /* a select menu as wide as its field */
 
   --animate-drawer-in: drawer-in 200ms ease-out;
   --animate-drawer-out: drawer-out 150ms ease-in;

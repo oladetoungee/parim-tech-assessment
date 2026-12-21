@@ -409,9 +409,14 @@ Branch `feat/schedule-api`. Pull request "feat: schedule api wired to the screen
 - `rules.ts` and `queries.ts`, with unit tests for every rule, both clock-change mornings, rest across a month boundary and the exact-limit cases.
 - The four Route Handlers with the errors in section 4.2, including the version check and the write transaction.
 - Swap the mock for real fetches, wire server errors onto form fields, add the conflict handling in section 4.5, and delete `src/lib/mock`.
-- Migrations run before the build on Vercel and before the dev server and tests locally.
+- Migrations run only through `pnpm db:migrate`, by hand. Nothing calls it: not the build, not the dev server, not a preview deployment.
 
-To confirm at the start of this step: whether Preview and Production point at the same Turso database. If they do, every preview build migrates the live database, and preview data is live data.
+Preview and Production share one Turso database. That means:
+
+- The owner runs `pnpm db:migrate` against Turso once for this step. Until then the preview link for this pull request has no tables and the schedule shows its error state.
+- Anything saved on a preview link is live data.
+- A migration must not break the version already in production, because both read the same tables. This step only adds tables, so it is safe.
+- Locally, run `pnpm db:migrate` once after cloning to create the tables in `local.db`.
 
 Done when: the manager can add, edit and delete on the preview link, every rule blocks or warns as in section 4.1, and all checks pass.
 
@@ -419,7 +424,7 @@ Done when: the manager can add, edit and delete on the preview link, every rule 
 
 Branch `test/schedule-e2e`, so CI runs Playwright. Pull request "test: end-to-end rota tests and readme".
 
-Tests run on desktop Chromium at 1440px against a file database, each in its own far-off month so they do not collide.
+Tests run on desktop Chromium at 1440px against a file database, each in its own far-off month so they do not collide. The Playwright job in CI gets an explicit `pnpm db:migrate` step before the tests, since nothing else creates the tables; it only ever touches the CI file database.
 
 - Load a month, switch month with the arrows and the tabs, and see the URL change.
 - Add a shift from an empty cell; edit it; delete it.

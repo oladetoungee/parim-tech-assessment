@@ -1,6 +1,6 @@
 # Plan: monthly work rota
 
-A manager plans the month's work rota on a tablet. This replaces a Google Sheet with a screen that updates live and refuses shifts that break the rules.
+A manager plans the month's work rota. This replaces a Google Sheet with a screen that updates live and refuses shifts that break the rules.
 
 This plan covers the decisions made, the data model, the API, the UI states, the edge cases, where files go, and the three steps the work is split into. No code is written yet.
 
@@ -10,7 +10,7 @@ There are three sources: the written brief, the Figma design ("schedule table fo
 
 | Topic | Brief | Design | Decision |
 | --- | --- | --- | --- |
-| Device | Tablet | 1440px desktop | Build for tablet landscape (1024px) first and let it grow to desktop. Touch targets are at least 44px, nothing depends on hover. |
+| Device | Tablet | 1440px desktop | Design. Build the 1440px desktop screen as drawn. No tablet-first layout. |
 | What a shift is | One shift per employee per day, shown in that day's cell | Bars that span several days | Brief. One chip per cell. No multi-day bars. |
 | Times | Free start and end time | Fixed categories: Full day, Morning, Evening, Vacation, Remote | Free times. The category is worked out from the times, so it can never disagree with them (section 3.4). |
 | Remote | Not mentioned | A category | A stored `location` field: on-site or remote. |
@@ -18,21 +18,21 @@ There are three sources: the written brief, the Figma design ("schedule table fo
 | Break, note | Both on a shift | Neither shown | Both in the form. The note shows in the shift popover. |
 | Hours | Each row shows total hours next to contracted hours | Only a summary strip for everyone | Both. Row totals sit under the employee's name; the summary strip stays above the table. |
 | Add and edit | Click an empty cell to add, click a shift to edit or delete | Only a read-only popover with edit and delete icons | Popover as designed. Add and edit open a drawer with the form, which the design does not show. |
-| Overnight shifts | Allowed, count on the start day | Not shown | Allowed. The chip shows a "+1" mark and the form says "ends next day". |
-| Errors, loading, empty, warning | Required | Not shown | Designed in step 1 from the design's tokens (section 5). |
+| Overnight shifts | Allowed, count on the start day | Not shown | Not supported. Every shift starts and ends on the same day, because the design has no way to show one that does not. |
+| Errors, loading, empty, warning | Required | Not shown | Filled in during step 1, using only the design's tokens and components (section 5). |
 | Teams | Not mentioned | Employees grouped under team rows | In scope: a `teams` table, read-only. |
 | Month switch | Switch between months | Month tabs plus previous and next arrows | As designed. |
 | Shift type filter | Not mentioned | Filter chips and a Category dropdown | In scope, client-side only. |
 | Top navigation | Not mentioned | Dark red bar with logo and links | In scope as static decoration. Links go nowhere. |
 
-Left out on purpose: sign-in, adding or editing employees and teams, vacation, the Department, Country and Status filters, the Updates button, search, pagination, row checkboxes, the current-time line, drag and drop, live sync between browsers, dark mode, more than one time zone.
+Left out on purpose: overnight shifts, sign-in, adding or editing employees and teams, vacation, the Department, Country and Status filters, the Updates button, search, pagination, row checkboxes, the current-time line, drag and drop, live sync between browsers, dark mode, more than one time zone.
 
 ## 2. Decisions that shape everything else
 
 1. **One time zone.** The whole rota runs in `Europe/Tallinn`. Dates and times are wall-clock values in that zone. The device's own zone is ignored.
-2. **Shift length is real elapsed time.** It is measured between two instants in `Europe/Tallinn`, so the two clock-change nights a year come out right.
-3. **Overnight is inferred.** If the end time is earlier than the start time, the shift ends the next day. Equal start and end is an error. There is no "ends next day" checkbox; the form shows the result live, and the 12-hour limit catches typing mistakes.
-4. **A shift belongs to the day it starts.** All of its hours count for that day and that month, including a night shift that crosses into the next month.
+2. **No overnight shifts.** A shift starts and ends on the same day, so the end time must be later than the start time and the latest end is 23:59. This departs from the brief, which allows a shift to cross midnight.
+3. **Shift length is real elapsed time.** It is measured between two instants in `Europe/Tallinn`, so shifts on the two clock-change mornings a year come out right.
+4. **A shift belongs to its date.** All of its hours count for that day and that month.
 5. **Breaks are unpaid.** Hours that count toward the monthly total are shift length minus break.
 6. **Contracted hours are per month** and can be empty.
 7. **Edits carry a version.** Two managers cannot silently overwrite each other (section 4.5).
@@ -71,9 +71,9 @@ SQLite through libSQL, defined in Drizzle. Three tables.
 | --- | --- | --- |
 | `id` | integer | primary key |
 | `employee_id` | integer | not null, references `employees.id`, on delete cascade |
-| `date` | text | not null, `YYYY-MM-DD`, the day the shift starts; check on format |
+| `date` | text | not null, `YYYY-MM-DD`; check on format |
 | `start_time` | text | not null, `HH:MM` 24-hour; check on format |
-| `end_time` | text | not null, `HH:MM` 24-hour; check on format and `end_time <> start_time` |
+| `end_time` | text | not null, `HH:MM` 24-hour; check on format and `end_time > start_time` |
 | `break_minutes` | integer | not null, default 0; check: 0 or more |
 | `location` | text | not null, default `onsite`; check: `onsite` or `remote` |
 | `note` | text | nullable, at most 500 characters |
@@ -91,34 +91,33 @@ Indexes: unique on (`employee_id`, `date`), which enforces one shift per employe
 
 ### 3.3 What the database enforces and what the server enforces
 
-The database enforces shape: formats, allowed values, foreign keys and one shift per employee per day. The server enforces everything that needs time-zone maths or a second row: break shorter than the shift, the 12-hour limit and the 11-hour rest. The unique index is the backstop if two creates race.
+The database enforces shape: formats, allowed values, end after start, foreign keys and one shift per employee per day. The server enforces everything that needs time-zone maths or a second row: break shorter than the shift, the 12-hour limit and the 11-hour rest. The unique index is the backstop if two creates race.
 
 ### 3.4 Types
 
 ```ts
 type IsoDate = string;   // "2026-12-21"
 type IsoMonth = string;  // "2026-12"
-type TimeOfDay = string; // "22:00", 24-hour
+type TimeOfDay = string; // "14:30", 24-hour
 
 type Location = "onsite" | "remote";
-type ShiftCategory = "fullDay" | "morning" | "evening" | "night" | "remote";
+type ShiftCategory = "fullDay" | "morning" | "evening" | "remote";
 
 // What the form sends. Defined once as a Zod schema; this type is inferred from it.
 type ShiftInput = {
   employeeId: number;
   date: IsoDate;
   startTime: TimeOfDay;
-  endTime: TimeOfDay;
+  endTime: TimeOfDay;     // later than startTime, same day
   breakMinutes: number;   // whole number, 0 or more
   location: Location;
   note: string | null;    // trimmed, empty becomes null, at most 500 characters
 };
 
-// What the API returns. The last three fields are worked out, never stored.
+// What the API returns. The last two fields are worked out, never stored.
 type Shift = ShiftInput & {
   id: number;
   version: number;
-  endsNextDay: boolean;
   paidMinutes: number;    // real length minus break
   category: ShiftCategory;
 };
@@ -160,13 +159,12 @@ type ApiError = {
 };
 ```
 
-**Category**, checked in this order:
+**Category**, checked in this order. These are the design's four working categories:
 
 1. `remote` if the location is remote.
-2. `night` if the shift ends after 00:00 the next day.
-3. `fullDay` if it is 6 hours or longer.
-4. `morning` if it starts before 12:00.
-5. `evening` otherwise. A shift ending exactly at 00:00 is an evening shift.
+2. `fullDay` if it is 6 hours or longer.
+3. `morning` if it starts before 12:00.
+4. `evening` otherwise.
 
 ## 4. API
 
@@ -176,8 +174,8 @@ Route Handlers under `/api`. The brief writes the paths without the prefix; the 
 
 | # | Rule | Result | Field | Error code |
 | --- | --- | --- | --- | --- |
-| 1 | End must be after start, unless the shift crosses midnight. In practice: start and end cannot be equal. | Blocks | `endTime` | `end_not_after_start` |
-| 2 | A shift that crosses midnight counts on the day it starts. | Not an error; it decides where hours count | | |
+| 1 | End must be after start. | Blocks | `endTime` | `end_not_after_start` |
+| 2 | A shift that crosses midnight counts on the day it starts. | Dropped: there are no overnight shifts, so rule 1 has no exception | | |
 | 3 | One shift per employee per day. | Blocks | `date` | `shift_exists` |
 | 4 | The break must be shorter than the shift. | Blocks | `breakMinutes` | `break_too_long` |
 | 5 | A shift cannot be longer than 12 hours. Exactly 12 is allowed. | Blocks | `endTime` | `shift_too_long` |
@@ -187,9 +185,9 @@ Route Handlers under `/api`. The brief writes the paths without the prefix; the 
 Notes on the rules:
 
 - Rule 5 measures start to end, before the break is taken off.
-- Rule 6 checks the employee's shifts on the day before and the day after, across month and year boundaries. With one shift per day and a 12-hour limit, no other day can be closer than 11 hours. On an edit the shift is not compared with itself. The message names the other shift, for example "Only 8h rest after the shift ending 06:00 on 12 Dec".
+- Rule 6 checks the employee's shifts on the day before and the day after, across month and year boundaries. With one shift per day, no other day can be closer than 11 hours. On an edit the shift is not compared with itself. The message names the other shift, for example "Only 8h rest after the shift ending 23:00 on 12 Dec".
 - Rule 7 looks at the state after the save, not the change: if the employee's month total is above their contract, the warning comes back, even when the edit made the total smaller. No contract means no warning.
-- A time that does not exist on the spring clock-change night is rejected on its own field with `nonexistent_time`.
+- A time that does not exist on the spring clock-change morning is rejected on its own field with `nonexistent_time`.
 
 The order of checks is: request shape, then the shift exists, then the version, then rules 1, 4 and 5 together, then rule 3, then rule 6. Errors found in the same stage are returned together so the form can mark every field at once.
 
@@ -269,7 +267,7 @@ Top to bottom, following the design:
 5. The table. The first column is sticky and shows team rows, and for each employee the name, handle and "152h / 160h". The header row is sticky and shows one column per day with weekday, with today highlighted and weekends shaded. The body scrolls sideways.
 6. Each cell is a button: an empty cell opens the add drawer; a shift chip opens the popover with the times, break, location, note, and Edit and Delete.
 
-The drawer holds the form: employee and date (read-only when adding from a cell, date editable when editing), start, end, break, location, note. Under the times it shows the length live: "8h, ends next day".
+The drawer holds the form: employee and date (read-only when adding from a cell, date editable when editing), start, end, break, location, note. Under the times it shows the length live: "8h, 7h 30m paid".
 
 ### 5.2 States
 
@@ -295,7 +293,7 @@ Colour is never the only signal: categories have a text label, and warnings and 
 ### 5.3 Design system (step 1)
 
 - Tokens in `src/styles/tokens.css`, taken from the Figma file: colours (the dark red header gradient, the five category colours with a tint and a border each, neutrals, focus, danger, warning, success), DM Sans with the file's text sizes (12/18, 14/20, 18/28 and the heading sizes), radius, shadow, and the table sizes (day column 65px, row 60px, name column 300px). The starter colours from the setup step are replaced.
-- A `night` category colour and the warning and error colours are not in the design and are added to match it.
+- Everything the design does not draw (the drawer, the form fields, the toast, the confirm dialog, the skeleton, the error and warning styles, the row totals) is built from the same tokens: its type sizes, spacing, radius, shadow and colours. The only new tokens are a warning colour and an error colour, chosen to sit with the design's palette.
 - Primitives in `src/components/ui`, built on Radix where they are interactive: Button, IconButton, Drawer (Dialog), Popover, ConfirmDialog (AlertDialog), Toast, Field (label, hint, error), TextInput, TimeInput, NumberInput, Textarea, SegmentedControl (ToggleGroup, for location), Chip, Skeleton, Avatar (initials).
 
 ## 6. Edge cases
@@ -304,17 +302,17 @@ Colour is never the only signal: categories have a text label, and warnings and 
 
 | Case | Handling |
 | --- | --- |
-| Night shift crossing into the next month | It lives in the start month's last cell with a "+1" mark, and all its hours count for the start month. The rest rule still compares it with the first shift of the next month. The same holds from 31 December into the new year. |
+| Night shift crossing into the next month | Cannot happen: there are no overnight shifts. What remains is the rest rule across the boundary: a shift on the last day of a month is still compared with the shift on the first day of the next, including 31 December into the new year. |
 | Two managers editing the same person's day | Section 4.5. |
-| Clock change in March | On the last Sunday of March the clocks jump from 03:00 to 04:00. A 22:00 to 06:00 shift that night is 7 real hours, and counts as 7. A time between 03:00 and 03:59 does not exist and is rejected on its field. |
-| Clock change in October | On the last Sunday of October the clocks go from 04:00 back to 03:00. A 22:00 to 06:00 shift is 9 real hours. A 20:00 to 08:00 shift is 13 real hours and is blocked by the 12-hour rule. A time between 03:00 and 03:59 happens twice; the first one is used. |
+| Clock change in March | On the last Sunday of March the clocks jump from 03:00 to 04:00. A 01:00 to 09:00 shift that morning is 7 real hours, and counts as 7. A time between 03:00 and 03:59 does not exist and is rejected on its field. The rest before a shift that day is one hour shorter than the clock suggests. |
+| Clock change in October | On the last Sunday of October the clocks go from 04:00 back to 03:00. A 01:00 to 09:00 shift that morning is 9 real hours. A 00:00 to 12:00 shift is 13 real hours and is blocked by the 12-hour rule. A time between 03:00 and 03:59 happens twice; the first one is used. |
 | Someone with no contracted hours | Stored as null. The row shows no target, and rule 7 never fires. |
 
 **From the board**
 
 | Case | Handling |
 | --- | --- |
-| Overnight shifts are not in the design | Decisions 3 and 4 in section 2, and the "+1" mark. |
+| Overnight shifts are not in the design | Not supported (decision 2 in section 2). An end time at or before the start time is a rule 1 error. |
 | Shift type is not well classified in the design | Stored location plus a category worked out from the times (section 3.4). |
 | The design is silent on attributes | Section 1 lists each gap and the choice made. |
 
@@ -322,15 +320,15 @@ Colour is never the only signal: categories have a text label, and warnings and 
 
 | Case | Handling |
 | --- | --- |
-| Start equals end | Rule 1 error. |
-| Shift ends exactly at 00:00 | Valid; it ends next day and is an evening shift. |
+| Start equals end, or end before start | Rule 1 error on the end time. |
+| A shift meant to end at midnight | The latest end is 23:59. |
 | Exactly 12 hours, exactly 11 hours of rest | Both allowed. |
 | Break of 0 | Allowed. A break equal to or longer than the shift is rule 4. |
 | Edit moves a shift onto a day that has one | 409 `shift_exists` on the date. |
 | Edit moves a shift to another month | Both months are refetched; the warning is for the new month. |
 | Employee already over hours, edit makes it less but still over | The warning still comes back. |
 | Months of 28, 29, 30 and 31 days | The columns come from the calendar, not a fixed count. |
-| "Today" near midnight | Worked out in `Europe/Tallinn`, not the tablet's zone. |
+| "Today" near midnight | Worked out in `Europe/Tallinn`, not the device's zone. |
 | Past months | Editable. Nothing is locked. |
 | Double tap on Save | The button is disabled while saving. |
 | Stale screen | Refetch on window focus, after every save, and after any 404 or 409. |
@@ -400,7 +398,7 @@ Branch `feat/schedule-screen`. Pull request "feat: schedule screen on mock data"
 - Every state in section 5.2 is reachable on mock data: loading, empty, error with retry, saving, blocked, saved, saved with warning.
 - Mock saves change in-memory data only.
 
-Done when: the screen matches the design on a tablet and on desktop, all states can be shown, and lint, types, the token guard, unit tests and build pass.
+Done when: the screen matches the design at 1440px, all states can be shown, and lint, types, the token guard, unit tests and build pass.
 
 ### Step 2: API and connecting the front end
 
@@ -408,7 +406,7 @@ Branch `feat/schedule-api`. Pull request "feat: schedule api wired to the screen
 
 - Drizzle schema, the first migration, and a data migration that seeds the teams and employees from the design. That way a new database gets its people without anyone needing the Turso secrets locally.
 - `pnpm db:seed` adds demo shifts to the local file only.
-- `rules.ts` and `queries.ts`, with unit tests for every rule, both clock-change nights, the month boundary and the exact-limit cases.
+- `rules.ts` and `queries.ts`, with unit tests for every rule, both clock-change mornings, rest across a month boundary and the exact-limit cases.
 - The four Route Handlers with the errors in section 4.2, including the version check and the write transaction.
 - Swap the mock for real fetches, wire server errors onto form fields, add the conflict handling in section 4.5, and delete `src/lib/mock`.
 - Migrations run before the build on Vercel and before the dev server and tests locally.
@@ -421,13 +419,13 @@ Done when: the manager can add, edit and delete on the preview link, every rule 
 
 Branch `test/schedule-e2e`, so CI runs Playwright. Pull request "test: end-to-end rota tests and readme".
 
-Tests run on a tablet-sized Chromium against a file database, each in its own far-off month so they do not collide.
+Tests run on desktop Chromium at 1440px against a file database, each in its own far-off month so they do not collide.
 
 - Load a month, switch month with the arrows and the tabs, and see the URL change.
 - Add a shift from an empty cell; edit it; delete it.
-- Each blocking rule shows its message on the right field: equal times, second shift on a day, break too long, over 12 hours, under 11 hours of rest.
+- Each blocking rule shows its message on the right field: end not after start, second shift on a day, break too long, over 12 hours, under 11 hours of rest.
 - Going over contracted hours saves and shows the warning on the toast and the row.
-- An overnight shift appears on its start day with the "+1" mark; one on the last day of the month counts in that month.
+- A shift on the first day of a month is blocked when it leaves under 11 hours of rest after the shift on the last day of the month before.
 - Two browser contexts edit the same shift: the second sees the conflict message.
 - Loading, empty month, and error with retry, using a delayed and a failed response.
 - Add a shift using only the keyboard.

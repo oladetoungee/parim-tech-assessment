@@ -19,21 +19,22 @@
 ```
 .github/            CI, pull request template, code owners, dependabot
 .husky/             git hooks (commit-msg runs commitlint)
-drizzle/            generated SQL migrations (pnpm db:generate)
+drizzle/            SQL migrations: generated ones (pnpm db:generate) and the seed (0001_seed.sql)
 e2e/                Playwright specs
 scripts/            repo scripts (check-tokens.mjs is the design system guard)
 src/
   app/              routes, layouts, Route Handlers (app/api/**/route.ts)
     providers.tsx   client providers (TanStack Query)
   components/       shared components; components/ui for Radix-based primitives, components/layout for the app shell
-  features/         feature code; features/shifts holds its components, API client, queries and mocks
+  features/         feature code; features/shifts holds its components, API client, queries, and server/ for the database reads and writes behind the Route Handlers
   db/
     client.ts       Drizzle client, server only
     config.ts       picks Turso or the local file
     schema.ts       Drizzle tables
-  lib/              helpers and Zod schemas
+  lib/              helpers and Zod schemas; lib/rules for the time, cost and budget rules; lib/server for Route Handler helpers
   styles/
     tokens.css      every design token
+  test/             test helpers (db.ts makes a migrated, seeded SQLite file)
 ```
 
 Unit tests sit next to the code as `*.test.ts(x)`. Import from `src` with `@/`.

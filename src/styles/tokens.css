@@ -112,6 +112,7 @@
   /* Corner radii read from the components */
   --radius-*: initial;
   --radius-xs: 0.125rem; /* 2: top of a shift card */
+  --radius-check: 0.25rem; /* 4: checkbox */
   --radius-sm: 0.5rem; /* 8: inputs, nav items */
   --radius-md: 0.75rem; /* 12: chips, textarea, avatar tiles */
   --radius-button: 0.875rem; /* 14: buttons */
@@ -128,6 +129,7 @@
 
   /* Calendar geometry */
   --spacing-hour: 3rem; /* 48: one hour row */
+  --spacing-day-height: 72rem; /* 24 hour rows */
   --spacing-nav: 10rem; /* 160: side navigation open */
   --spacing-nav-collapsed: 4rem; /* 64: side navigation minimised */
   --spacing-drawer: 24.5rem; /* 393: shift drawer */
@@ -153,4 +155,10 @@
       opacity: 1;
     }
   }
+}
+
+/* Sizes Radix measures at runtime, inlined so utilities read them where they're used. */
+@theme inline {
+  --spacing-select-trigger: var(--radix-select-trigger-width);
+  --spacing-select-available: var(--radix-select-content-available-height);
 }

@@ -1,37 +1,156 @@
 /*
  * Every design token lives here. No @theme anywhere else.
- * Tailwind's default palette is switched off, so only these colours exist.
+ * Values come from the Figma variables in "Roster · Shifts Management · UI Kit"
+ * (collections "theme", mode Default, and "typeface"). The Figma name is noted
+ * next to each token. Tailwind's default palette, radii, text sizes and weights
+ * are switched off, so only these exist.
  */
 @theme {
   --color-*: initial;
 
-  --color-background: oklch(0.99 0.002 250);
-  --color-surface: oklch(1 0 0);
-  --color-foreground: oklch(0.21 0.02 260);
-  --color-muted: oklch(0.52 0.02 260);
-  --color-border: oklch(0.91 0.008 260);
-  --color-primary: oklch(0.52 0.17 255);
-  --color-primary-foreground: oklch(0.99 0.002 250);
-  --color-danger: oklch(0.56 0.2 27);
-  --color-danger-foreground: oklch(0.99 0.002 250);
-  --color-success: oklch(0.57 0.14 155);
+  /* Surfaces: background/bgLight/* */
+  --color-surface: #ffffff; /* bgPrimary */
+  --color-background: #faf8fc; /* bgSecondary */
+  --color-surface-muted: #ede9f5; /* bgTertiary */
 
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* Translucent fills: background/bgO* */
+  --color-tint: #746c8214; /* bgOLight: drawer sections */
+  --color-tint-strong: #746c8229; /* bgOMain: chips */
+  --color-tint-stronger: #746c823d; /* bgODark */
+  --color-overlay: #1111117a; /* bgOverlay */
 
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-}
+  /* Dark surfaces: background/bgDark/* */
+  --color-ink: #110b1d; /* baseBlack */
+  --color-ink-1: #1e182a; /* bgTertiary: side navigation */
+  --color-ink-2: #2f283b; /* bgSecondary */
+  --color-ink-3: #484155; /* bgPrimary: active nav item, budget checkpoint */
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-background: oklch(0.17 0.01 260);
-    --color-surface: oklch(0.21 0.012 260);
-    --color-foreground: oklch(0.96 0.004 260);
-    --color-muted: oklch(0.7 0.015 260);
-    --color-border: oklch(0.3 0.012 260);
-    --color-primary: oklch(0.68 0.15 255);
-    --color-primary-foreground: oklch(0.17 0.01 260);
+  /* Text: text/textBase/* */
+  --color-foreground: #110b1d; /* textPrimary */
+  --color-foreground-secondary: #5d5669; /* textSecondary */
+  --color-muted: #746c82; /* textSubtitle */
+  --color-disabled: #9890a6; /* textDisabled */
+
+  /* Text on dark: text/textWhite/* */
+  --color-inverse: #ffffff; /* textPrimary */
+  --color-inverse-secondary: #dbd6e3; /* textSecondary */
+  --color-inverse-muted: #beb7c9; /* textSubtitle */
+
+  /* Borders: border/* */
+  --color-border-subtle: #faf8fc; /* borderLight */
+  --color-border: #ede9f5; /* borderMain */
+  --color-border-strong: #dbd6e3; /* borderDark */
+  --color-border-ink: #5d5669; /* borderBlack */
+
+  /* Brand: brand/* */
+  --color-brand: #7a5cab; /* brandMain */
+  --color-brand-dark: #674899; /* brandDark */
+  --color-brand-light: #a184d1; /* brandLight */
+  --color-brand-text: #543980; /* brandText */
+  --color-brand-tint: #7a5cab14; /* brandOLight */
+  --color-brand-tint-strong: #7a5cab3d; /* brandOMain */
+
+  /* Success (teal): semantic/success/* */
+  --color-success: #66cccc; /* successMain */
+  --color-success-dark: #48a1ab; /* successDark */
+  --color-success-light: #8ae3e5; /* successLight */
+  --color-success-text: #32848f; /* successText */
+  --color-success-tint: #48a1ab14; /* successOLight */
+  --color-success-tint-strong: #48a1ab3d; /* successOMain */
+
+  /* Warning (amber): semantic/warning/* */
+  --color-warning: #f59e0b; /* warningMain */
+  --color-warning-dark: #d97706; /* warningDark */
+  --color-warning-light: #fbbf24; /* warningLight */
+  --color-warning-text: #b45309; /* warningText */
+  --color-warning-tint: #f59e0b29; /* warningOLight */
+  --color-warning-tint-strong: #f59e0b3d; /* warningOMain */
+
+  /* Danger (coral): semantic/error/* */
+  --color-danger: #fb747d; /* errorMain */
+  --color-danger-dark: #f05666; /* errorDark */
+  --color-danger-light: #f9a4ab; /* errorLight */
+  --color-danger-text: #d83148; /* errorText */
+  --color-danger-tint: #f0566629; /* errorOLight */
+  --color-danger-tint-strong: #f056663d; /* errorOMain */
+
+  /* Roles. The primary button is teal in the design. */
+  --color-primary: var(--color-success-light);
+  --color-primary-hover: var(--color-success);
+  --color-primary-foreground: var(--color-foreground);
+  --color-focus: var(--color-brand);
+
+  /* Typeface: fontFamily/* (Manrope for titles and body) */
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale: fontSize/* with lineHeight/* */
+  --text-*: initial;
+  --text-2xs: 0.625rem; /* B4 10 */
+  --text-2xs--line-height: 0.875rem; /* 14 */
+  --text-xs: 0.75rem; /* B3 12 */
+  --text-xs--line-height: 1rem; /* 16 */
+  --text-sm: 0.875rem; /* B2 14 */
+  --text-sm--line-height: 1.25rem; /* 20 */
+  --text-base: 1rem; /* B1 16 */
+  --text-base--line-height: 1.5rem; /* 24 */
+  --text-lg: 1.125rem; /* T3 18 */
+  --text-lg--line-height: 1.5rem; /* 24 */
+  --text-xl: 1.25rem; /* T2 20 */
+  --text-xl--line-height: 1.75rem; /* 28 */
+  --text-2xl: 1.5rem; /* T1 24 */
+  --text-2xl--line-height: 2rem; /* 32 */
+  --text-4xl: 2.25rem; /* H4 36 */
+  --text-4xl--line-height: 3rem; /* 48 */
+
+  /* fontWeight/* */
+  --font-weight-*: initial;
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Corner radii read from the components */
+  --radius-*: initial;
+  --radius-xs: 0.125rem; /* 2: top of a shift card */
+  --radius-sm: 0.5rem; /* 8: inputs, nav items */
+  --radius-md: 0.75rem; /* 12: chips, textarea, avatar tiles */
+  --radius-button: 0.875rem; /* 14: buttons */
+  --radius-lg: 1rem; /* 16: cards */
+  --radius-xl: 1.25rem; /* 20: drawer sections */
+  --radius-2xl: 1.5rem; /* 24: drawer, calendar panel */
+
+  /* Shadows read from the components */
+  --shadow-*: initial;
+  --shadow-card: 0 1px 6px 0 #2f2b3d1a; /* cardShiftGroup */
+  --shadow-panel: 0 3px 12px 0 #0000003d; /* calendarGrid */
+  --shadow-drawer: 0 5px 30px 0 #2f2b3d2e; /* drawerCRUDShift */
+  --shadow-primary: 0 4px 16px 0 #66cccc5c; /* button main */
+
+  /* Calendar geometry */
+  --spacing-hour: 3rem; /* 48: one hour row */
+  --spacing-nav: 10rem; /* 160: side navigation open */
+  --spacing-nav-collapsed: 4rem; /* 64: side navigation minimised */
+  --spacing-drawer: 24.5rem; /* 393: shift drawer */
+  --spacing-day: 7.5rem; /* 120: narrowest day column before the grid scrolls */
+  --spacing-gutter: 4rem; /* 64: hour labels */
+
+  --animate-slide-in: slide-in 200ms ease-out;
+  --animate-fade-in: fade-in 150ms ease-out;
+
+  @keyframes slide-in {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
 }

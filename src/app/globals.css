@@ -2,9 +2,40 @@
 @import "../styles/tokens.css";
 
 @layer base {
+  html,
   body {
-    background-color: var(--color-background);
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--color-ink-1);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Native date and time pickers: we draw our own icon, so hide the browser's. */
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    opacity: 0;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

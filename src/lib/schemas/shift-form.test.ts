@@ -28,7 +28,7 @@ describe("shiftFormSchema", () => {
 
   it("needs an end date only when the shift ends on another day", () => {
     expect(errors({ ...filled, sameDay: false })).toEqual(["endDate"]);
-    expect(errors({ ...filled, sameDay: false, endDate: "2026-12-23" })).toEqual([]);
+    expect(errors({ ...filled, startTime: "22:00", sameDay: false, endDate: "2026-12-23", endTime: "06:00" })).toEqual([]);
   });
 
   it("needs both break times once Break is ticked", () => {
@@ -42,5 +42,21 @@ describe("shiftFormSchema", () => {
   it("allows 120 characters of notes, counting an emoji as one", () => {
     expect(errors({ ...filled, notes: "👍".repeat(120) })).toEqual([]);
     expect(errors({ ...filled, notes: "a".repeat(121) })).toEqual(["notes"]);
+  });
+
+  it("checks the time rules once the times are filled in", () => {
+    expect(errors({ ...filled, endTime: "08:00" })).toEqual(["endTime"]);
+    expect(errors({ ...filled, startTime: "06:00", endTime: "22:30" })).toEqual(["endTime"]);
+    expect(errors({ ...filled, hasBreak: true, breakStart: "14:00", breakEnd: "14:30" })).toEqual(["breakStart"]);
+    expect(errors({ ...filled, startDate: "2026-03-29", startTime: "01:30", endTime: "09:00" })).toEqual(["startTime"]);
+  });
+
+  it("rejects the same person twice, and people on an open shift", () => {
+    expect(errors({ ...filled, assigneeIds: ["emp-1", "emp-1"] })).toEqual(["assigneeIds"]);
+    expect(errors({ ...filled, isOpen: true })).toEqual(["assigneeIds"]);
+  });
+
+  it("rejects badly formed dates and times, as the API might receive", () => {
+    expect(errors({ ...filled, startDate: "22/12/2026", startTime: "9am" })).toEqual(["startDate", "startTime"]);
   });
 });

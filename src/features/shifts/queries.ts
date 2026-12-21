@@ -3,7 +3,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ShiftFormValues } from "@/lib/schemas/shift-form";
 import { shiftsApi, type EmployeeSearchParams } from "./api";
-import { useMockState } from "./mocks/mock-state";
 
 export const shiftKeys = {
   week: (monday: string) => ["week", monday] as const,
@@ -14,46 +13,41 @@ export const shiftKeys = {
 };
 
 export function useWeek(monday: string) {
-  const mock = useMockState();
   return useQuery({
-    queryKey: [...shiftKeys.week(monday), mock],
-    queryFn: () => shiftsApi.getWeek(monday, mock),
+    queryKey: shiftKeys.week(monday),
+    queryFn: () => shiftsApi.getWeek(monday),
   });
 }
 
 export function useShift(id: string | null) {
-  const mock = useMockState();
   return useQuery({
-    queryKey: [...shiftKeys.shift(id ?? ""), mock],
-    queryFn: () => shiftsApi.getShift(id ?? "", mock),
+    queryKey: shiftKeys.shift(id ?? ""),
+    queryFn: () => shiftsApi.getShift(id ?? ""),
     enabled: !!id,
   });
 }
 
 export function useSites() {
-  const mock = useMockState();
   return useQuery({
-    queryKey: [...shiftKeys.sites(), mock],
-    queryFn: () => shiftsApi.getSites(mock),
+    queryKey: shiftKeys.sites(),
+    queryFn: () => shiftsApi.getSites(),
     staleTime: Infinity,
   });
 }
 
 export function useEmployeeSearch(params: EmployeeSearchParams) {
-  const mock = useMockState();
   return useQuery({
-    queryKey: [...shiftKeys.employees(params), mock],
-    queryFn: () => shiftsApi.searchEmployees(params, mock),
+    queryKey: shiftKeys.employees(params),
+    queryFn: () => shiftsApi.searchEmployees(params),
     enabled: params.q.trim().length > 0,
     placeholderData: keepPreviousData,
   });
 }
 
 export function useMonthBudget(date: string | null) {
-  const mock = useMockState();
   return useQuery({
-    queryKey: [...shiftKeys.monthBudget(date ?? ""), mock],
-    queryFn: () => shiftsApi.getMonthBudget(date ?? "", mock),
+    queryKey: shiftKeys.monthBudget(date ?? ""),
+    queryFn: () => shiftsApi.getMonthBudget(date ?? ""),
     enabled: !!date,
   });
 }
@@ -63,13 +57,12 @@ type SaveInput =
   | { kind: "update"; id: string; values: ShiftFormValues };
 
 export function useSaveShift() {
-  const mock = useMockState();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: SaveInput) =>
       input.kind === "create"
-        ? shiftsApi.createShift(input.values, input.idempotencyKey, mock)
-        : shiftsApi.updateShift(input.id, input.values, mock),
+        ? shiftsApi.createShift(input.values, input.idempotencyKey)
+        : shiftsApi.updateShift(input.id, input.values),
     // After a save, the week, the month and the search results reload.
     onSuccess: async ({ shift }) => {
       await Promise.all([

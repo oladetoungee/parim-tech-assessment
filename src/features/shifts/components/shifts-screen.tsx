@@ -3,7 +3,6 @@
 import { IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { NEW_SHIFT, useShiftsParams } from "../use-shifts-params";
-import { MockStateSwitcher } from "./mock-state-switcher";
 import { ShiftDrawer } from "./shift-drawer";
 import { WeekView } from "./week-view";
 
@@ -36,7 +35,6 @@ export function ShiftsScreen() {
         today={params.today}
         onClose={params.closeShift}
       />
-      <MockStateSwitcher onChange={params.setMock} />
     </>
   );
 }

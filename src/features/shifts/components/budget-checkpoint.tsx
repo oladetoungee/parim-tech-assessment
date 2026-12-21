@@ -11,17 +11,21 @@ type BudgetCheckpointProps = {
   /** This shift's paid minutes and cost, when known. */
   durationMinutes: number | null;
   costCents: number | null;
+  /** The month's spend once this shift is saved, when its cost is known. */
+  monthEstimateCents: number | null;
   month?: MonthBudget;
   monthLoading: boolean;
 };
 
 /**
  * The dark card in the drawer: this shift's length and cost, and the month's
- * spend against the monthly budget. It turns red when the month is over budget.
+ * estimated spend with this shift against the monthly budget. It turns red
+ * when that estimate is over budget. Going over never blocks a save.
  */
-export function BudgetCheckpoint({ durationMinutes, costCents, month, monthLoading }: BudgetCheckpointProps) {
-  const over = month?.overBudget ?? false;
-  const percent = month && month.budgetCents > 0 ? Math.round((month.spentCents / month.budgetCents) * 100) : 0;
+export function BudgetCheckpoint({ durationMinutes, costCents, monthEstimateCents, month, monthLoading }: BudgetCheckpointProps) {
+  const spent = monthEstimateCents ?? month?.spentCents ?? 0;
+  const over = month ? spent > month.budgetCents : false;
+  const percent = month && month.budgetCents > 0 ? Math.round((spent / month.budgetCents) * 100) : 0;
 
   return (
     <section aria-labelledby="budget-checkpoint" className="flex flex-col rounded-3xl bg-surface-dark">
@@ -92,7 +96,7 @@ export function BudgetCheckpoint({ durationMinutes, costCents, month, monthLoadi
               <div className="flex items-center justify-between gap-2 whitespace-nowrap">
                 <p className="flex items-center gap-0.5">
                   <span className={cn("text-b1 font-bold", over ? "text-error" : "text-fg-inverse")}>
-                    {formatMoney(month.spentCents)}
+                    {formatMoney(spent)}
                   </span>
                   <span className="text-b4 text-fg-inverse-subtitle">/ {formatMoneyCompact(month.budgetCents)}</span>
                 </p>

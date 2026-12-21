@@ -12,7 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/toast";
 import { isApiError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
-import { formatHours, formatRelative } from "@/lib/format";
+import { formatHours, formatRelative, londonParts } from "@/lib/format";
+import { estimateMonthSpend, shiftCostCents } from "@/lib/rules/budget";
+import { resolveShiftTimes } from "@/lib/rules/time";
 import type { Shift } from "@/lib/schemas/api";
 import { NOTES_MAX, shiftFormSchema, type ShiftFormValues } from "@/lib/schemas/shift-form";
 import { countCharacters } from "@/lib/text";
@@ -33,8 +35,6 @@ type ShiftFormProps = {
 };
 
 type Banner = { message: string; reload?: boolean };
-
-const TIME_FIELDS = ["startDate", "startTime", "sameDay", "endDate", "endTime", "hasBreak", "breakStart", "breakEnd"] as const;
 
 export function ShiftForm({ shift, defaultValues, today, onSaved, onReload }: ShiftFormProps) {
   const isEdit = !!shift;
@@ -63,14 +63,29 @@ export function ShiftForm({ shift, defaultValues, today, onSaved, onReload }: Sh
   const blockedByConflict = conflictIds.some((id) => values.assigneeIds.includes(id));
   const canPublish = isValid && (!isEdit || isDirty) && !blockedByConflict && !saving;
 
-  // Until step 2 brings the rules, the length and cost shown are the saved ones, and only while the times are unchanged.
-  const timesChanged = TIME_FIELDS.some((f) => dirtyFields[f]);
-  const durationMinutes = shift && !timesChanged ? shift.durationMinutes : null;
-  const costCents = shift && !timesChanged && !dirtyFields.assigneeIds && !dirtyFields.isOpen ? shift.costCents : null;
+  // The same rules as the server, so the length and cost show while the manager types.
+  const timing = resolveShiftTimes(values);
+  const durationMinutes = timing.ok ? timing.paidMinutes : null;
+  const costCents =
+    durationMinutes === null
+      ? null
+      : shiftCostCents(
+          values.assigneeIds.map((id) => people[id]?.rateCents ?? 0),
+          durationMinutes,
+        );
+  // The month's estimate: its spend so far plus this shift, with an edited shift's old cost swapped out.
+  const monthEstimateCents =
+    month.data && costCents !== null
+      ? estimateMonthSpend({
+          spentCents: month.data.spentCents,
+          newCostCents: costCents,
+          previousCostCents: shift?.costCents,
+          previousInSameMonth: !!shift && londonParts(shift.startsAt).date.slice(0, 7) === month.data.month,
+        })
+      : null;
 
-  const endDate = values.sameDay ? values.startDate : values.endDate;
-  const searchStart = values.startDate && values.startTime ? `${values.startDate}T${values.startTime}` : undefined;
-  const searchEnd = endDate && values.endTime ? `${endDate}T${values.endTime}` : undefined;
+  const searchStart = timing.ok ? timing.times.startsAt.toISOString() : undefined;
+  const searchEnd = timing.ok ? timing.times.endsAt.toISOString() : undefined;
   const notesCount = countCharacters(values.notes);
   const selectedSite = sites.data?.find((site) => site.id === values.siteId);
 
@@ -357,6 +372,7 @@ export function ShiftForm({ shift, defaultValues, today, onSaved, onReload }: Sh
           <BudgetCheckpoint
             durationMinutes={durationMinutes}
             costCents={costCents}
+            monthEstimateCents={monthEstimateCents}
             month={month.data}
             monthLoading={month.isPending}
           />

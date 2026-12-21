@@ -9,7 +9,7 @@ export const NEW_SHIFT = "new";
 
 /**
  * The screen's state lives in the URL, so Back and shared links work:
- * `?week=2026-12-21` picks the week, `?shift=` opens the drawer, `?mock=` picks a mock state.
+ * `?week=2026-12-21` picks the week and `?shift=` opens the drawer.
  */
 export function useShiftsParams() {
   const searchParams = useSearchParams();
@@ -44,6 +44,5 @@ export function useShiftsParams() {
     setWeek: useCallback((week: string) => update({ week }), [update]),
     openShift: useCallback((id: string) => update({ shift: id }), [update]),
     closeShift: useCallback(() => update({ shift: null }), [update]),
-    setMock: useCallback((mock: string) => update({ mock: mock === "default" ? null : mock }, "replace"), [update]),
   };
 }

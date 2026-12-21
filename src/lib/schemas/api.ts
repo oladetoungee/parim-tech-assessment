@@ -1,9 +1,11 @@
 import { z } from "zod";
+import { isIsoDate } from "@/lib/format";
 
 /**
- * The shapes the API returns. The mock layer is checked against them now,
- * and the Route Handlers will use them in step 2. Money is in whole cents,
- * times are UTC ISO strings, calendar days are YYYY-MM-DD in Europe/London.
+ * The shapes the API takes and returns. The client checks every answer against
+ * them, and the Route Handlers parse their input with them. Money is in whole
+ * cents, times are UTC ISO strings, calendar days are YYYY-MM-DD in Europe/London.
+ * The body of a save is the shift form's schema, in ./shift-form.
  */
 
 const id = z.string().min(1);
@@ -95,6 +97,36 @@ export const saveShiftResponseSchema = z.object({
   overBudget: z.boolean(),
 });
 
+/* Requests */
+
+const calendarDate = isoDate.refine((v) => isIsoDate(v), "Not a real date");
+
+/** GET /api/weeks/:monday */
+export const weekParamsSchema = z.object({
+  monday: calendarDate.refine((v) => new Date(`${v}T00:00:00Z`).getUTCDay() === 1, "Weeks start on a Monday"),
+});
+
+/** GET /api/employees?q=&start=&end=&excludeShiftId= */
+export const employeeSearchQuerySchema = z
+  .object({
+    q: z.string().trim().max(100).default(""),
+    /** The shift's start and end, so people already busy then are flagged. */
+    start: isoDateTime.optional(),
+    end: isoDateTime.optional(),
+    /** The shift being edited, left out of the check so it never conflicts with itself. */
+    excludeShiftId: id.optional(),
+  })
+  .refine((v) => !v.start === !v.end, { message: "Send both start and end, or neither", path: ["end"] });
+
+/** GET /api/budget/month?date= */
+export const monthBudgetQuerySchema = z.object({ date: calendarDate });
+
+/** POST /api/shifts: a repeated request with the same key returns the first result. */
+export const IDEMPOTENCY_HEADER = "Idempotency-Key";
+export const idempotencyKeySchema = z.string().min(1).max(200);
+
+/* Errors */
+
 export const errorCodeSchema = z.enum([
   "VALIDATION",
   "NOT_FOUND",
@@ -125,5 +157,6 @@ export type WeekDay = z.infer<typeof weekDaySchema>;
 export type Week = z.infer<typeof weekSchema>;
 export type MonthBudget = z.infer<typeof monthBudgetSchema>;
 export type SaveShiftResponse = z.infer<typeof saveShiftResponseSchema>;
+export type EmployeeSearchQuery = z.input<typeof employeeSearchQuerySchema>;
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 export type ApiErrorBody = z.infer<typeof apiErrorSchema>;

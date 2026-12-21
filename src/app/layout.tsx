@@ -9,8 +9,8 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Parim",
-  description: "Parim technical assessment",
+  title: "Work schedule",
+  description: "Plan who works when each month.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

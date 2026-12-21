@@ -3,8 +3,8 @@
 
 @layer base {
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+    background-color: var(--color-surface-dark-tertiary);
+    color: var(--color-fg);
     font-family: var(--font-sans);
   }
 }

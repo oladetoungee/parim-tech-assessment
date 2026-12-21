@@ -60,7 +60,7 @@ export const weekTemplate: TemplateShift[] = [
   { day: 1, start: "08:00", end: "11:30", siteId: "site-soho", people: team8 },
   { day: 1, start: "12:00", end: "18:00", siteId: "site-shoreditch", people: team8 },
   // An open shift: nobody assigned yet, grey stripe and an Assign button.
-  { day: 2, start: "08:30", end: "17:30", siteId: "site-greenwich", people: [] },
+  { day: 2, start: "07:00", end: "11:30", siteId: "site-greenwich", people: [] },
   // Someone still pending: orange stripe.
   {
     day: 2,

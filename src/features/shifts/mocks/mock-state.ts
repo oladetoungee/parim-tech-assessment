@@ -10,10 +10,10 @@ export const MOCK_STATES = {
   default: "Data",
   loading: "Loading",
   empty: "Empty week",
-  error: "Load error, then Retry works",
-  conflict: "Publish: schedule conflict",
-  stale: "Re-publish: edited by someone else",
-  "save-error": "Publish: server error",
+  error: "Load error, then Retry",
+  conflict: "Save: schedule conflict",
+  stale: "Save: edited elsewhere",
+  "save-error": "Save: server error",
 } as const;
 
 export type MockState = keyof typeof MOCK_STATES;

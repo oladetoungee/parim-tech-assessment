@@ -1,5 +1,6 @@
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 
-export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("animate-pulse rounded-md bg-tint-main", className)} />;
+export function Skeleton({ className, style }: { className?: string; style?: CSSProperties }) {
+  return <div aria-hidden style={style} className={cn("animate-pulse rounded-md bg-tint-main", className)} />;
 }

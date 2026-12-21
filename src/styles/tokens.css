@@ -1,0 +1,26 @@
+/*
+ * Every design token lives in this file. Nothing else may declare @theme or a raw colour.
+ * `pnpm check:tokens` enforces that.
+ *
+ * The values below are starter values until the real design lands.
+ */
+@theme {
+  /* Tailwind's default palette is off: only the colours named here exist. */
+  --color-*: initial;
+
+  --color-background: #ffffff;
+  --color-surface: #f6f7f9;
+  --color-border: #dde1e6;
+  --color-foreground: #14181f;
+  --color-muted: #5b6472;
+  --color-primary: #1f5eff;
+  --color-primary-foreground: #ffffff;
+  --color-danger: #c4291c;
+  --color-success: #1a7f4b;
+  --color-focus: #1f5eff;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}

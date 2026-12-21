@@ -1,0 +1,29 @@
+/*
+ * Design tokens. This is the ONLY file allowed to hold raw values:
+ * colours, pixel sizes, and anything else that is not a token.
+ * `pnpm check:tokens` fails if they appear anywhere else in src/.
+ *
+ * If a design needs a value that is not here, add it here as a token first,
+ * then use the token.
+ */
+@theme {
+  /* Tailwind's default palette is switched off. Only the colours below exist. */
+  --color-*: initial;
+
+  --color-background: #ffffff;
+  --color-foreground: #18181b;
+  --color-surface: #fafafa;
+  --color-muted: #f4f4f5;
+  --color-muted-foreground: #52525b;
+  --color-border: #e4e4e7;
+  --color-primary: #016fa8;
+  --color-primary-foreground: #ffffff;
+  --color-danger: #b91c1c;
+  --color-danger-foreground: #ffffff;
+  --color-success: #15803d;
+  --color-success-foreground: #ffffff;
+  --color-ring: #0190db;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}

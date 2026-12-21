@@ -1,0 +1,18 @@
+/* Every design token lives here. Tailwind's default palette is switched off. */
+@theme {
+  --color-*: initial;
+  --color-background: oklch(1 0 0);
+  --color-foreground: oklch(0.21 0 0);
+  --color-muted: oklch(0.55 0 0);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background: oklch(0.15 0 0);
+    --color-foreground: oklch(0.95 0 0);
+    --color-muted: oklch(0.7 0 0);
+  }
+}

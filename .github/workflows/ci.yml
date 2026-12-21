@@ -35,6 +35,8 @@ jobs:
   e2e:
     name: End-to-end (Playwright)
     needs: quality
+    # Browser tests take a few minutes, so they run on test/ branches or by hand, not on every pull request.
+    if: startsWith(github.head_ref, 'test/') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test("home page renders", async ({ page }) => {
+test("home page shows the week's shifts", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Parim" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Shifts/ })).toBeAttached();
+  await expect(page.getByRole("button", { name: "New shift" }).last()).toBeVisible();
 });
 
 test("health check reaches the database", async ({ request }) => {

@@ -59,3 +59,11 @@ export function FieldError({ children, id }: { children?: ReactNode; id?: string
     </p>
   );
 }
+
+/**
+ * A native date or time field with the design's icon. The icon sits over the
+ * browser's own picker button, which stays clickable underneath.
+ */
+export function PickerInput({ icon, ...props }: Omit<InputProps, "trailing" | "leading"> & { icon: ReactNode }) {
+  return <Input {...props} trailing={<span className="-ml-6 flex">{icon}</span>} />;
+}

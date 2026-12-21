@@ -5,6 +5,7 @@ import { Spinner } from "./spinner";
 
 const variants = {
   primary: "bg-success-light text-fg hover:bg-success",
+  accent: "bg-success text-fg hover:bg-success-dark",
   secondary: "bg-surface-tertiary text-fg hover:bg-border-dark",
   ghost: "bg-tint-main text-fg hover:bg-tint-strong",
   link: "text-success-text underline underline-offset-2 hover:text-success-dark",

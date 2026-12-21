@@ -8,3 +8,18 @@
     font-family: var(--font-sans);
   }
 }
+
+/*
+ * Native date and time pickers keep working, but their own icon is hidden:
+ * the design's clock and calendar icons sit on top of it (see PickerInput).
+ */
+@layer base {
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    opacity: 0;
+    cursor: pointer;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+  }
+}

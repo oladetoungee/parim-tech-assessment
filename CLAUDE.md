@@ -26,6 +26,7 @@ src/
   app/              routes, layouts, Route Handlers (app/api/**/route.ts)
     providers.tsx   client providers (TanStack Query)
   components/       shared components; components/ui for Radix-based primitives
+  features/         feature code; features/shifts has the week view, the drawer and the API client
   db/
     client.ts       Drizzle client, server only
     config.ts       picks Turso or the local file

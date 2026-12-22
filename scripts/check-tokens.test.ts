@@ -44,6 +44,7 @@ describe("check-tokens", () => {
 
   it("allows arbitrary variants used with Radix data attributes", () => {
     expect(tsx(`<p className="data-[state=open]:bg-surface aria-[invalid=true]:border-danger" />`)).toEqual([]);
+    expect(tsx(`<p className="group-data-[orientation=vertical]/tabs:h-9 peer-data-[size=sm]/field:hidden" />`)).toEqual([]);
   });
 
   it("does not flag ids or links", () => {

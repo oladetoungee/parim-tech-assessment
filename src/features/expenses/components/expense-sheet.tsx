@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CalendarDays, Euro, Loader2, Save, Trash } from "lucide-react";
+import { CalendarDays, CircleAlert, Euro, Loader2, Save, Trash, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -12,16 +12,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { todayLocal } from "@/lib/dates";
-import { centsToAmountInput } from "@/lib/money";
-import {
-  DESCRIPTION_MAX,
-  expenseFormSchema,
-  expenseInputSchema,
-  type Expense,
-  type ExpenseFormValues,
-} from "@/lib/schemas/expense";
-import { CATEGORY_OPTIONS } from "../categories";
+import { formatDate, todayLocal } from "@/lib/dates";
+import { centsToAmountInput, formatEur } from "@/lib/money";
+import { DESCRIPTION_MAX, expenseFormSchema, type Expense, type ExpenseFormValues } from "@/lib/schemas/expense";
+import { ApiError } from "../api";
+import { CATEGORIES, CATEGORY_OPTIONS } from "../categories";
 import { useMembers, useSaveExpense } from "../queries";
 import { CategoryIcon } from "./category-badge";
 import { MemberAvatar } from "./member-avatar";
@@ -64,19 +59,17 @@ function ExpenseForm({ target, onDone, onDelete }: {
 }) {
   const editing = target.mode === "edit" ? target.expense : null;
   const [id] = useState(() => editing?.id ?? crypto.randomUUID());
+  // The version being edited. After a conflict it moves to the partner's version.
+  const [version, setVersion] = useState(editing?.version);
+  // Server feedback shown inside the form: a toast would sit underneath the open sheet.
+  const [notice, setNotice] = useState<Notice | null>(null);
   const members = useMembers();
   const save = useSaveExpense();
 
   const form = useForm<ExpenseFormValues>({
     resolver: zodResolver(expenseFormSchema),
     defaultValues: editing
-      ? {
-          amount: centsToAmountInput(editing.amountCents),
-          date: editing.date,
-          category: editing.category,
-          memberId: editing.memberId,
-          description: editing.description ?? "",
-        }
+      ? toFormValues(editing)
       : {
           amount: "",
           date: (target.mode === "create" && target.date) || todayLocal(),
@@ -88,23 +81,71 @@ function ExpenseForm({ target, onDone, onDelete }: {
   const { errors } = form.formState;
   const description = useWatch({ control: form.control, name: "description" }) ?? "";
 
-  const onSubmit = form.handleSubmit((values) => {
-    const input = expenseInputSchema.parse({ ...values, id });
+  const memberName = (memberId: string) => members.data?.find((m) => m.id === memberId)?.name ?? "someone";
+
+  // The server parses the same schema, so the raw form values are the request body.
+  const submit = (values: ExpenseFormValues, allowDuplicate = false) => {
+    setNotice(null);
     save.mutate(
-      { ...input, version: editing?.version },
+      { ...values, id, version, ...(allowDuplicate ? { allowDuplicate } : {}) },
       {
         onSuccess: () => {
           toast.success(editing ? "Expense updated" : "Expense added");
           onDone();
         },
-        onError: (error) => toast.error(error.message),
+        onError: (error) => showServerError(error, values),
       },
     );
-  });
+  };
+
+  const showServerError = (error: Error, values: ExpenseFormValues) => {
+    if (!(error instanceof ApiError)) return setNotice({ tone: "error", title: "Couldn't save", description: error.message });
+    switch (error.code) {
+      case "invalid": {
+        // Same field names as the form, so each message lands under its input.
+        const rest: string[] = [];
+        for (const [field, messages] of Object.entries(error.fields ?? {})) {
+          if (isFormField(field)) form.setError(field, { type: "server", message: messages[0] });
+          else rest.push(...messages);
+        }
+        if (rest.length > 0) setNotice({ tone: "error", title: "Couldn't save", description: rest.join(" ") });
+        return;
+      }
+      case "stale":
+        if (error.current) {
+          setVersion(error.current.version);
+          form.reset(toFormValues(error.current));
+        }
+        return setNotice({
+          tone: "warning",
+          title: "Someone else changed this expense",
+          description: "The form now shows the latest version. Make your change again and save.",
+        });
+      case "not_found":
+        toast.error("This expense was deleted", { description: "Someone else removed it while you were editing." });
+        return onDone();
+      case "duplicate": {
+        const d = error.duplicate;
+        return setNotice({
+          tone: "warning",
+          title: "This looks like a duplicate",
+          description: d
+            ? `${memberName(d.memberId)} already has ${formatEur(d.amountCents)} for ${CATEGORIES[d.category].label} on ${formatDate(d.date)}.`
+            : error.message,
+          action: { label: "Save anyway", run: () => submit(values, true) },
+        });
+      }
+      default:
+        setNotice({ tone: "error", title: "Couldn't save", description: error.message });
+    }
+  };
+
+  const onSubmit = form.handleSubmit((values) => submit(values));
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+        {notice && <FormNotice notice={notice} pending={save.isPending} />}
         <Field id="amount" label="Amount" error={errors.amount?.message}>
           <div className="relative">
             <Euro className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -223,6 +264,50 @@ function ExpenseForm({ target, onDone, onDelete }: {
       </SheetFooter>
     </form>
   );
+}
+
+type Notice = {
+  tone: "warning" | "error";
+  title: string;
+  description: string;
+  action?: { label: string; run: () => void };
+};
+
+function FormNotice({ notice, pending }: { notice: Notice; pending: boolean }) {
+  const Icon = notice.tone === "warning" ? TriangleAlert : CircleAlert;
+  return (
+    <div
+      role="alert"
+      className={cn(
+        "flex gap-3 rounded-md border p-3 text-sm",
+        notice.tone === "warning" ? "bg-warning-subtle text-warning" : "bg-destructive-subtle text-destructive",
+      )}
+    >
+      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="font-medium">{notice.title}</p>
+        <p className="text-foreground">{notice.description}</p>
+        {notice.action && (
+          <Button type="button" size="sm" variant="outline" className="mt-2" disabled={pending} onClick={notice.action.run}>
+            {notice.action.label}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const FORM_FIELDS = ["amount", "date", "category", "memberId", "description"] as const;
+const isFormField = (field: string): field is (typeof FORM_FIELDS)[number] => (FORM_FIELDS as readonly string[]).includes(field);
+
+function toFormValues(expense: Expense): ExpenseFormValues {
+  return {
+    amount: centsToAmountInput(expense.amountCents),
+    date: expense.date,
+    category: expense.category,
+    memberId: expense.memberId,
+    description: expense.description ?? "",
+  };
 }
 
 function Field({ id, label, hint, error, children }: {

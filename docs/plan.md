@@ -5,7 +5,7 @@ A shared expense tracker for two people (Alex and Sam), in EUR. There are two pa
 ## Data model
 
 ### `members`
-Seeded with two rows. There is no API to write to it.
+The two rows ship in the first migration as reference data, because every expense needs one. There is no API to write to it.
 
 | column | type | constraints |
 |---|---|---|
@@ -45,28 +45,46 @@ Categories are a fixed list in code, not a table: `groceries, transport, housing
 ## Shared validation
 `src/lib/schemas/expense.ts` is the single source of truth:
 - `expenseFormSchema` is the form shape (amount as a string). React Hook Form uses it through `zodResolver`.
-- `expenseInputSchema` is the same schema with `amount` transformed to `amountCents`. The API uses it through `parseBody()`.
+- `expenseInputSchema` is the same schema plus the client `id`, an optional `version` (required by PUT) and an optional `allowDuplicate`, with `amount` transformed to `amountCents`. The API uses it through `parseBody()`, and the client sends the raw form values as the body.
 - The server returns `422 { fields: { amount: [...] } }`, keyed with the same paths as the form, so server errors land on the right input through `setError`.
 
 ## API (route handlers)
 
+Ten handlers:
+
 | method | path | notes |
 |---|---|---|
+| GET | `/api/health` | `select 1`, `503` when the database is unreachable |
 | GET | `/api/members` | |
-| GET | `/api/expenses?page=1&pageSize=10` | `{ items, total, page, pageSize }`, newest first |
-| GET | `/api/expenses?month=2026-12` | every expense in the month, for the calendar (no paging) |
+| GET | `/api/categories` | the fixed list, prerendered |
+| GET | `/api/expenses?page=1&pageSize=10` | `{ items, total, page, pageSize }`, newest first, page clamped |
+| GET | `/api/expenses?month=2026-12` | every expense in the month, for the calendar (no paging); a bad month is `422` |
 | POST | `/api/expenses` | body includes the client `id`, returns `201` |
+| GET | `/api/expenses/:id` | `404` when gone |
 | PUT | `/api/expenses/:id` | body includes `version`, returns `200` with the new version |
 | DELETE | `/api/expenses/:id` | `204`, also when the expense is already gone |
+| GET | `/api/expenses/export?month=2026-12` | CSV of the month (or everything), formula-safe cells |
 | GET | `/api/dashboard?month=2026-12` | totals, by category, by member, previous month, 6-month trend |
 
-On first load, Server Components read through the same `src/server/queries/*` functions the routes use. They hand that data to TanStack Query (`HydrationBoundary`), and from then on the client owns caching, mutations and invalidation.
+Errors share one body: `{ error, code?, fields?, current?, duplicate? }` with `code` one of `invalid`, `not_found`, `stale`, `duplicate`, `id_taken`. Every DB handler goes through `handler()`, which calls `connection()` (Cache Components) and turns a crash into a JSON `500`.
+
+Code layout: pure decisions in `src/server/expenses/{rules,dashboard,csv}.ts` (table-tested), reads in `src/server/queries/expenses.ts`, transactional writes in `src/server/expenses/commands.ts`, and the browser side in `src/features/expenses/{api,queries}.ts`.
+
+Server-side prefetch with `HydrationBoundary` is deferred: the screens default the month to the user's local date, which the server can't know, so a prefetch would often fill the wrong cache key. The client fetches on mount instead.
+
+### Rules that compare against other rows
+Every rule that looks at another row runs on the server inside one libsql write transaction (`BEGIN IMMEDIATE`, the client's default), so nothing can change between the check and the write and two saves at once run one after the other:
+- the id already exists (retry or clash, below);
+- the version is stale (below);
+- the payer exists (`422 fields.memberId`, also backed by the FK);
+- **duplicates:** another expense on the same day, same payer, same amount and same category (the note is ignored) is `409 { code: "duplicate", duplicate }`. The form shows a warning with **Save anyway**, which resends with `allowDuplicate: true`. On update the check only runs when one of those four fields changed, so editing the note of an accepted duplicate doesn't warn again.
 
 ### Retries, idempotency and version checks
 - **Create:** the client makes the UUID when the form opens, so a retry or a double submit sends the same `id`. `INSERT ... ON CONFLICT(id) DO NOTHING`. If the existing row has the same payload, return `201`; otherwise return `409`. Safe to auto-retry, so we don't need an idempotency-key table.
-- **Update:** `UPDATE ... SET ..., version = version + 1 WHERE id = ? AND version = ?`. Zero rows changed means `409` if the row still exists (the partner edited it meanwhile) or `404` if it was deleted. We don't auto-retry updates. On `409` the UI shows "Sam changed this expense" and reloads the form with the latest values.
+- **Update:** `UPDATE ... SET ..., version = version + 1 WHERE id = ? AND version = ?`, after reading the row in the same transaction. Gone is `404`; a newer version is `409 { code: "stale", current }`, unless the stored row is exactly this change one version on (a retry after a lost response), which answers `200`. We don't auto-retry updates. On `409` the form says someone else changed the expense and reloads with the latest values and version (there's no auth, so it can't name who).
 - **Delete:** idempotent (`204` even when nothing was deleted). Safe to retry. The UI removes the row optimistically and puts it back if the request fails.
-- **Reads:** TanStack's default retries, with `staleTime` 60 s.
+- **Reads:** up to 3 retries for network failures and `5xx` only; a `4xx` or a response that fails the schema shows at once. `staleTime` 60 s.
+- Server feedback while the form is open shows inside the form, not as a toast, because toasts render under the sheet.
 
 ## Screens (UI direction)
 - Keep the brand palette from the reference CSS: ink `#17232e`, muted `#60717d`, line `#dce1e6`, bg `#f6f7f9`, accent `#246052`, accent-bg `#e9f2ee`, chart `#608e7e`, warn `#7b5118`, danger `#a5363c`. All of them become primitives in `src/style/token.css`.
@@ -87,8 +105,8 @@ On first load, Server Components read through the same `src/server/queries/*` fu
 - **Pagination:** deleting the last row of the last page moves to the previous page. A page past the end is clamped. Invalid query params fall back to the defaults. Order is stable for rows on the same date (`created_at`, then `id`).
 - **Calendar:** a day with many expenses doesn't stretch the grid.
 - **Dashboard:** an empty month shows an empty state, not €0 bars. Percentages are rounded but still sum to 100. Change vs last month when last month is €0 shows "new", not ∞.
-- **Seed:** idempotent (fixed ids, upsert). It covers both members over the last 4 months, relative to today, so the demo is never empty.
-- **SQLite:** foreign keys are only enforced with `PRAGMA foreign_keys = ON`, which needs setting on the local libsql client.
+- **Seed:** `pnpm db:seed` (tsx). Idempotent (fixed ids, upsert). It covers both members over the last 4 months, relative to today, so the demo is never empty.
+- **SQLite:** `@libsql/client` 0.18 turns `foreign_keys` on for every connection (checked), so no pragma is needed.
 
 ## Delivery (one PR each)
 0. `chore/setup`: Next.js, tokens, tooling, CI, Turso and Vercel link.

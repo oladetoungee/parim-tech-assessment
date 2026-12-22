@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { z } from "zod";
 
 export type FieldErrors = Record<string, string[]>;
@@ -33,4 +34,37 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
     (fields[key] ??= []).push(issue.message);
   }
   return fields;
+}
+
+/** One error body for the whole API: `{ error, code?, fields?, ... }`. The client reads it into ApiError. */
+export function problem(status: number, error: string, extra: Record<string, unknown> = {}): Response {
+  return Response.json({ error, ...extra }, { status });
+}
+
+type WriteResult =
+  | { ok: true; status: number; expense: unknown }
+  | ({ ok: false; status: number; code: string; message: string } & Record<string, unknown>);
+
+/** A command's outcome as a response: the expense on success, otherwise a problem with its code and extras. */
+export function writeResponse(outcome: WriteResult): Response {
+  if (outcome.ok) return Response.json(outcome.expense, { status: outcome.status });
+  const { status, message, ...extra } = outcome;
+  return problem(status, message, { ...extra, ok: undefined }); // undefined keys drop out of the JSON
+}
+
+/**
+ * Wraps a handler that reads or writes the database. It waits for a real request first (with
+ * Cache Components, prerendering stops at connection(), outside the try so nothing swallows that),
+ * and turns an unexpected failure (the database is down, a bug) into a JSON 500 instead of an HTML page.
+ */
+export function handler<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
+  return async (...args: A): Promise<Response> => {
+    await connection();
+    try {
+      return await fn(...args);
+    } catch (error) {
+      console.error(error);
+      return problem(500, "Something went wrong on our side. Try again.");
+    }
+  };
 }

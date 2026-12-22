@@ -1,12 +1,11 @@
 "use client";
 
 /*
- * The only way screens get or change data. Today the functions call the mock server;
- * step 2 points them at the route handlers and none of the components change.
+ * The only way screens get or change data. Every function calls the route handlers through ./api.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Expense, ExpenseInput, ExpensePage } from "@/lib/schemas/expense";
-import { mockApi, mockState } from "./mocks/server";
+import type { Expense, ExpensePage, ExpenseRequest } from "@/lib/schemas/expense";
+import { api, shouldRetry as retry } from "./api";
 
 export const expenseKeys = {
   all: ["expenses"] as const,
@@ -16,30 +15,27 @@ export const expenseKeys = {
   members: ["members"] as const,
 };
 
-/** Reads keep TanStack's 3 retries, except in ?mock=error where the error should show at once. */
-const retry = (failures: number) => mockState() !== "error" && failures < 3;
-
 export function useMembers() {
-  return useQuery({ queryKey: expenseKeys.members, queryFn: mockApi.members, staleTime: Infinity, retry });
+  return useQuery({ queryKey: expenseKeys.members, queryFn: api.members, staleTime: Infinity, retry });
 }
 
 export function useExpensePage(page: number, pageSize: number) {
   return useQuery({
     queryKey: expenseKeys.page(page, pageSize),
-    queryFn: () => mockApi.expensePage(page, pageSize),
+    queryFn: () => api.expensePage(page, pageSize),
     placeholderData: keepPreviousData,
     retry,
   });
 }
 
 export function useExpenseMonth(month: string) {
-  return useQuery({ queryKey: expenseKeys.month(month), queryFn: () => mockApi.expenseMonth(month), retry });
+  return useQuery({ queryKey: expenseKeys.month(month), queryFn: () => api.expenseMonth(month), retry });
 }
 
 export function useDashboard(month: string) {
   return useQuery({
     queryKey: expenseKeys.dashboard(month),
-    queryFn: () => mockApi.dashboard(month),
+    queryFn: () => api.dashboard(month),
     placeholderData: keepPreviousData,
     retry,
   });
@@ -57,9 +53,11 @@ function useInvalidateAll() {
 export function useSaveExpense() {
   const invalidate = useInvalidateAll();
   return useMutation({
-    mutationFn: (input: ExpenseInput & { version?: number }) =>
-      input.version === undefined ? mockApi.create(input) : mockApi.update({ ...input, version: input.version }),
-    onSuccess: invalidate,
+    // No automatic retry. Creates carry the client id, so a double submit can't add a second row;
+    // updates carry the version, so a conflict comes back as 409 instead of overwriting.
+    mutationFn: (body: ExpenseRequest) => (body.version === undefined ? api.create(body) : api.update(body)),
+    // Also after a 409/404: the lists should show what the partner saved or deleted.
+    onSettled: invalidate,
   });
 }
 
@@ -68,7 +66,7 @@ export function useDeleteExpense() {
   const qc = useQueryClient();
   const invalidate = useInvalidateAll();
   return useMutation({
-    mutationFn: (expense: Expense) => mockApi.remove(expense.id),
+    mutationFn: (expense: Expense) => api.remove(expense.id),
     onMutate: async (expense) => {
       await qc.cancelQueries({ queryKey: expenseKeys.all });
       const snapshot = qc.getQueriesData<ExpensePage | Expense[]>({ queryKey: expenseKeys.all });

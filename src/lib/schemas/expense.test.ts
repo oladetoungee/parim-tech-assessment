@@ -25,3 +25,24 @@ describe("expense schemas", () => {
     expect(expenseFormSchema.safeParse({ ...valid, category: "pets" }).success).toBe(false);
   });
 });
+
+describe("expenseInputSchema (the API body)", () => {
+  const id = "3f1c2a7e-7c1b-4a8e-9a55-0d3b7f3f2a11";
+  it.each([
+    ["a create", { ...valid, id }, true, "description"],
+    ["an update with its version", { ...valid, id, version: 3 }, true, "version"],
+    ["save anyway after a duplicate warning", { ...valid, id, allowDuplicate: true }, true, "allowDuplicate"],
+    ["missing id", valid, false, "id"],
+    ["id that isn't a UUID", { ...valid, id: "abc" }, false, "id"],
+    ["version 0", { ...valid, id, version: 0 }, false, "version"],
+    ["fractional version", { ...valid, id, version: 1.5 }, false, "version"],
+    ["unknown member is left to the server", { ...valid, id, memberId: "kim" }, true, "memberId"],
+    ["empty member", { ...valid, id, memberId: "" }, false, "memberId"],
+    ["amount sent as a number", { ...valid, id, amount: 48.6 }, false, "amount"],
+  ])("%s", (_name, body, ok, field) => {
+    const result = expenseInputSchema.safeParse(body);
+    expect(result.success).toBe(ok);
+    if (!ok) expect(result.error?.issues.map((i) => i.path.join("."))).toContain(field);
+    else expect(result.data).toHaveProperty(field);
+  });
+});

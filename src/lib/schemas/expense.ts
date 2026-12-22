@@ -1,10 +1,12 @@
 /*
  * Single source of truth for expenses. The form uses expenseFormSchema through zodResolver,
- * the API (step 2) uses expenseInputSchema, and the response schemas type the fixtures today.
+ * the route handlers parse the same rules through expenseInputSchema, and the response
+ * schemas check what the client gets back. The Drizzle schema reads CATEGORY_IDS from here too.
  */
 import { z } from "zod";
-import { isIsoDate } from "@/lib/dates";
-import { MAX_AMOUNT_CENTS, parseAmountToCents } from "@/lib/money";
+// Relative, not @/: drizzle-kit loads this file through the Drizzle schema without the alias.
+import { isIsoDate } from "../dates";
+import { MAX_AMOUNT_CENTS, parseAmountToCents } from "../money";
 
 export const CATEGORY_IDS = ["groceries", "transport", "housing", "dining", "health", "entertainment", "other"] as const;
 export const categorySchema = z.enum(CATEGORY_IDS);
@@ -30,14 +32,24 @@ export const expenseFormSchema = z.object({
 });
 export type ExpenseFormValues = z.input<typeof expenseFormSchema>;
 
-/** What the API accepts: the form plus the client id, with the amount in cents and an empty description as null. */
+/**
+ * What the API accepts: the form values plus the client id, with the amount turned into cents and an
+ * empty description into null. `version` is required by PUT (the version the user was editing).
+ * `allowDuplicate` is the user's "save anyway" after the server flagged a likely duplicate.
+ */
 export const expenseInputSchema = expenseFormSchema
-  .extend({ id: z.uuid() })
+  .extend({
+    id: z.uuid("Invalid expense id"),
+    version: z.number().int().positive().optional(),
+    allowDuplicate: z.boolean().optional(),
+  })
   .transform(({ amount, description, ...rest }) => ({
     ...rest,
     amountCents: parseAmountToCents(amount)!,
     description: description === "" ? null : description,
   }));
+/** The request body, as the client sends it. */
+export type ExpenseRequest = z.input<typeof expenseInputSchema>;
 export type ExpenseInput = z.output<typeof expenseInputSchema>;
 
 export const memberSchema = z.object({ id: z.string(), name: z.string() });

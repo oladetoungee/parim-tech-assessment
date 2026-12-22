@@ -1,6 +1,6 @@
 /*
- * Demo data for step 1, shaped exactly like the API responses. It covers both members over the
- * last 4 months relative to today, so the screens are never empty. Step 2 replaces it with a seed.
+ * Demo data for `pnpm db:seed`. It covers both members over the last 4 months relative to today,
+ * so the screens are never empty. Fixed ids and a fixed PRNG seed make re-running it an upsert.
  */
 import { addMonths, daysInMonth, monthOf, todayLocal } from "@/lib/dates";
 import { CATEGORY_IDS, type Expense, type Member } from "@/lib/schemas/expense";

@@ -57,6 +57,8 @@
   --spacing-avatar: 34px;
   --spacing-popover: 340px;
   --spacing-dialog: 440px;
+  --spacing-table: 600px;
+  --container-page: 1275px;
 
   /* Shape */
   --radius-xs: 2px;

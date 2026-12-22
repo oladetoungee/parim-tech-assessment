@@ -3,7 +3,7 @@ import type { CategoryKey, Entry, Schedule, Team } from "./types";
 /* Mock data shaped like GET /api/schedule. Hours are fixed numbers, not
    calculated: the real rules arrive with the API. People come from the design. */
 
-export type MockState = "ready" | "loading" | "empty" | "error";
+export type MockState = "ready" | "loading" | "empty" | "error" | "save-error";
 
 const TEAMS: Team[] = [
   {
@@ -49,7 +49,7 @@ const ENTRIES: Array<[string, CategoryKey, number, number]> = [
   ["e11", "full-day", 15, 15],
 ];
 
-export function getMockSchedule(month: string, state: MockState): Schedule {
+export function getMockSchedule(month: string, state: "ready" | "empty"): Schedule {
   const empty = state === "empty";
   const entries: Entry[] = empty
     ? []

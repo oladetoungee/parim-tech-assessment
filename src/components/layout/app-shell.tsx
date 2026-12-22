@@ -65,7 +65,6 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <Logo />
       </div>
       <nav aria-label="Main" className="flex flex-1 flex-col gap-1 p-3">
-        <p className="px-3 pt-2 pb-1 text-xs font-medium text-subtle-foreground">Menu</p>
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = pathname.startsWith(href);
           return (

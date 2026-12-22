@@ -1,0 +1,93 @@
+/*
+ * Design tokens. This is the only file allowed to hold raw values (pnpm check:tokens).
+ * Components use the semantic utilities generated below: bg-surface, text-fg-muted, border-border...
+ */
+
+/* Primitive scales. Not exposed as utilities, only referenced by semantic tokens. */
+:root {
+  --neutral-0: oklch(100% 0 0);
+  --neutral-50: oklch(98.5% 0.002 247);
+  --neutral-100: oklch(96.7% 0.003 265);
+  --neutral-200: oklch(92.8% 0.006 265);
+  --neutral-300: oklch(87.2% 0.01 258);
+  --neutral-400: oklch(70.7% 0.022 261);
+  --neutral-500: oklch(55.1% 0.027 264);
+  --neutral-600: oklch(44.6% 0.03 257);
+  --neutral-700: oklch(37.3% 0.034 260);
+  --neutral-800: oklch(27.8% 0.033 256);
+  --neutral-900: oklch(21% 0.034 265);
+  --neutral-950: oklch(13% 0.028 262);
+
+  --brand-50: oklch(97% 0.014 237);
+  --brand-100: oklch(93% 0.032 237);
+  --brand-500: oklch(62% 0.16 240);
+  --brand-600: oklch(54% 0.15 242);
+  --brand-700: oklch(47% 0.13 243);
+
+  --red-50: oklch(97% 0.013 17);
+  --red-600: oklch(57.7% 0.215 27);
+  --red-700: oklch(50.5% 0.19 27);
+  --green-50: oklch(98.2% 0.018 155);
+  --green-600: oklch(62.7% 0.17 149);
+  --green-700: oklch(52.7% 0.137 150);
+  --amber-50: oklch(98.7% 0.022 95);
+  --amber-600: oklch(66.6% 0.179 58);
+  --amber-700: oklch(55.5% 0.163 49);
+
+  --alpha-shadow: oklch(13% 0.028 262 / 0.08);
+  --alpha-overlay: oklch(13% 0.028 262 / 0.5);
+}
+
+/* Default palette, shadows and radii are switched off: only these tokens generate utilities. */
+@theme {
+  --color-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --radius-*: initial;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 2px 0 var(--alpha-shadow);
+  --shadow-md: 0 4px 12px -2px var(--alpha-shadow);
+  --shadow-lg: 0 12px 32px -8px var(--alpha-shadow);
+}
+
+/* Semantic colors. inline so a theme can swap primitives without rebuilding utilities. */
+@theme inline {
+  --color-bg: var(--neutral-50);
+  --color-surface: var(--neutral-0);
+  --color-surface-muted: var(--neutral-100);
+  --color-overlay: var(--alpha-overlay);
+
+  --color-fg: var(--neutral-900);
+  --color-fg-muted: var(--neutral-600);
+  --color-fg-subtle: var(--neutral-500);
+  --color-fg-on-accent: var(--neutral-0);
+
+  --color-border: var(--neutral-200);
+  --color-border-strong: var(--neutral-300);
+  --color-ring: var(--brand-500);
+
+  --color-accent: var(--brand-600);
+  --color-accent-hover: var(--brand-700);
+  --color-accent-subtle: var(--brand-50);
+
+  --color-danger: var(--red-600);
+  --color-danger-hover: var(--red-700);
+  --color-danger-subtle: var(--red-50);
+  --color-success: var(--green-600);
+  --color-success-subtle: var(--green-50);
+  --color-warning: var(--amber-600);
+  --color-warning-subtle: var(--amber-50);
+
+  --color-none: transparent;
+  --color-current: currentColor;
+}

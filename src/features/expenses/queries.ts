@@ -6,7 +6,7 @@
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Expense, ExpenseInput, ExpensePage } from "@/lib/schemas/expense";
-import { mockApi } from "./mocks/server";
+import { mockApi, mockState } from "./mocks/server";
 
 export const expenseKeys = {
   all: ["expenses"] as const,
@@ -16,8 +16,11 @@ export const expenseKeys = {
   members: ["members"] as const,
 };
 
+/** Reads keep TanStack's 3 retries, except in ?mock=error where the error should show at once. */
+const retry = (failures: number) => mockState() !== "error" && failures < 3;
+
 export function useMembers() {
-  return useQuery({ queryKey: expenseKeys.members, queryFn: mockApi.members, staleTime: Infinity });
+  return useQuery({ queryKey: expenseKeys.members, queryFn: mockApi.members, staleTime: Infinity, retry });
 }
 
 export function useExpensePage(page: number, pageSize: number) {
@@ -25,11 +28,12 @@ export function useExpensePage(page: number, pageSize: number) {
     queryKey: expenseKeys.page(page, pageSize),
     queryFn: () => mockApi.expensePage(page, pageSize),
     placeholderData: keepPreviousData,
+    retry,
   });
 }
 
 export function useExpenseMonth(month: string) {
-  return useQuery({ queryKey: expenseKeys.month(month), queryFn: () => mockApi.expenseMonth(month) });
+  return useQuery({ queryKey: expenseKeys.month(month), queryFn: () => mockApi.expenseMonth(month), retry });
 }
 
 export function useDashboard(month: string) {
@@ -37,6 +41,7 @@ export function useDashboard(month: string) {
     queryKey: expenseKeys.dashboard(month),
     queryFn: () => mockApi.dashboard(month),
     placeholderData: keepPreviousData,
+    retry,
   });
 }
 

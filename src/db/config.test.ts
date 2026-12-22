@@ -15,4 +15,8 @@ describe("dbConfig", () => {
     expect(dbConfig({ VERCEL_ENV: "development", ...turso })).toEqual({ url: "file:local.db" });
     expect(dbConfig({})).toEqual({ url: "file:local.db" });
   });
+
+  it("lets DATABASE_URL pick another local file", () => {
+    expect(dbConfig({ DATABASE_URL: "file:e2e.db" })).toEqual({ url: "file:e2e.db" });
+  });
 });

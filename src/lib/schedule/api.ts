@@ -1,13 +1,7 @@
-import { getMockSchedule, type MockState } from "./mock";
 import type { Entry, Schedule } from "./types";
+import type { EntryInput } from "./validation";
 
-/* Stand-in for the schedule API until it exists. Changes live in memory and
-   no rules are checked; the real API brings those. */
-
-const DELAY_MS = 400;
-const store = new Map<string, Schedule>();
-
-export type EntryInput = Omit<Entry, "id">;
+/* Browser client for the schedule API (doc/plan.md). */
 
 /** A 422 from the API: the message belongs next to one field. */
 export class FieldError extends Error {
@@ -19,30 +13,31 @@ export class FieldError extends Error {
   }
 }
 
-const wait = () => new Promise((resolve) => setTimeout(resolve, DELAY_MS));
-
-export async function fetchSchedule(month: string, state: MockState = "ready"): Promise<Schedule> {
-  if (state === "loading") return new Promise(() => {});
-  await wait();
-  if (state === "error") throw new Error("The server did not respond. Check your connection and reload.");
-  if (state === "empty") return getMockSchedule(month, "empty");
-  if (!store.has(month)) store.set(month, getMockSchedule(month, "ready"));
-  return store.get(month)!;
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(url, { ...init, headers: { "content-type": "application/json" } });
+  } catch {
+    throw new Error("The server did not respond. Check your connection and reload.");
+  }
+  if (response.status === 204) return undefined as T;
+  const body = await response.json().catch(() => ({}));
+  if (response.ok) return body as T;
+  if (response.status === 422 && body.field) throw new FieldError(body.field, body.message);
+  throw new Error(body.message ?? "Something went wrong. Try again.");
 }
 
-export async function saveEntry(month: string, input: EntryInput, id: string | null, state: MockState) {
-  await wait();
-  if (state === "save-error") throw new FieldError("startDate", "This overlaps another entry for this person.");
-  const schedule = store.get(month);
-  if (!schedule) return;
-  const entries = id
-    ? schedule.entries.map((entry) => (entry.id === id ? { ...input, id } : entry))
-    : [...schedule.entries, { ...input, id: crypto.randomUUID() }];
-  store.set(month, { ...schedule, entries });
+export function fetchSchedule(month: string) {
+  return request<Schedule>(`/api/schedule?month=${month}`);
 }
 
-export async function deleteEntry(month: string, id: string) {
-  await wait();
-  const schedule = store.get(month);
-  if (schedule) store.set(month, { ...schedule, entries: schedule.entries.filter((entry) => entry.id !== id) });
+export function saveEntry(input: EntryInput, id: string | null) {
+  return request<{ entry: Entry; warning: string | null }>(id ? `/api/entries/${id}` : "/api/entries", {
+    method: id ? "PATCH" : "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteEntry(id: string) {
+  return request<void>(`/api/entries/${id}`, { method: "DELETE" });
 }

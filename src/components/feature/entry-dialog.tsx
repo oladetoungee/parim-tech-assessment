@@ -1,24 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
-import { FieldError, type EntryInput } from "@/lib/schedule/api";
-import { CATEGORIES, CATEGORY_KEYS } from "@/lib/schedule/categories";
+import { FieldError } from "@/lib/schedule/api";
+import { CATEGORIES } from "@/lib/schedule/categories";
 import type { Employee } from "@/lib/schedule/types";
+import { entryInputSchema, type EntryFormValues, type EntryInput } from "@/lib/schedule/validation";
 
-/* Shape checks only. The booking rules come from the API as field errors. */
-const schema = z.object({
-  employeeId: z.string().min(1, "Choose a person."),
-  category: z.enum(CATEGORY_KEYS as [string, ...string[]], { message: "Choose a category." }),
-  startDate: z.iso.date("Enter a start date."),
-  endDate: z.iso.date("Enter an end date."),
-  note: z.string().max(500, "Keep the note under 500 characters."),
-});
-
-type FormValues = z.infer<typeof schema>;
+/* The shared schema checks the shape. The booking rules come from the API as field errors. */
 
 type EntryDialogProps = {
   open: boolean;
@@ -47,12 +38,12 @@ function EntryForm({ employees, defaults, onSave }: Pick<EntryDialogProps, "empl
     handleSubmit,
     setError,
     formState: { errors, isValid, isSubmitting },
-  } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  } = useForm<EntryFormValues, unknown, EntryInput>({
+    resolver: zodResolver(entryInputSchema),
     mode: "onChange",
     defaultValues: {
       employeeId: defaults.employeeId ?? "",
-      category: defaults.category ?? "",
+      category: defaults.category,
       startDate: defaults.startDate ?? "",
       endDate: defaults.endDate ?? defaults.startDate ?? "",
       note: defaults.note ?? "",
@@ -61,14 +52,14 @@ function EntryForm({ employees, defaults, onSave }: Pick<EntryDialogProps, "empl
 
   const submit = handleSubmit(async (values) => {
     try {
-      await onSave({ ...values, category: values.category as EntryInput["category"], note: values.note || null });
+      await onSave(values);
     } catch (error) {
       if (error instanceof FieldError) setError(error.field, { message: error.message });
-      else setError("root", { message: "Could not save. Try again." });
+      else setError("root", { message: error instanceof Error ? error.message : "Could not save. Try again." });
     }
   });
 
-  const describedBy = (name: keyof FormValues) => (errors[name] ? `${name}-error` : undefined);
+  const describedBy = (name: keyof EntryFormValues) => (errors[name] ? `${name}-error` : undefined);
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -96,7 +87,7 @@ function EntryForm({ employees, defaults, onSave }: Pick<EntryDialogProps, "empl
             <Select
               id="category"
               placeholder="Choose a category"
-              value={field.value}
+              value={field.value ?? ""}
               onValueChange={field.onChange}
               invalid={Boolean(errors.category)}
               options={CATEGORIES.map((category) => ({ value: category.key, label: category.label }))}

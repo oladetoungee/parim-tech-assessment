@@ -3,11 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
-import { deleteEntry, fetchSchedule, saveEntry, type EntryInput } from "@/lib/schedule/api";
+import { deleteEntry, fetchSchedule, saveEntry } from "@/lib/schedule/api";
 import { CATEGORY_KEYS } from "@/lib/schedule/categories";
 import { monthOf } from "@/lib/schedule/dates";
-import type { MockState } from "@/lib/schedule/mock";
 import type { CategoryKey, Entry } from "@/lib/schedule/types";
+import type { EntryInput } from "@/lib/schedule/validation";
 import { CategoryFilter } from "./category-filter";
 import { EntryDialog } from "./entry-dialog";
 import { ScheduleHeader } from "./schedule-header";
@@ -17,7 +17,7 @@ import { SummaryStrip } from "./summary-strip";
 
 type DialogState = { mode: "add" | "edit"; id: string | null; defaults: Partial<EntryInput> } | null;
 
-export function ScheduleScreen({ today, mockState }: { today: string; mockState: MockState }) {
+export function ScheduleScreen({ today }: { today: string }) {
   const queryClient = useQueryClient();
   const [month, setMonth] = useState(monthOf(today));
   const [categories, setCategories] = useState<CategoryKey[]>(CATEGORY_KEYS);
@@ -26,16 +26,17 @@ export function ScheduleScreen({ today, mockState }: { today: string; mockState:
   const [toDelete, setToDelete] = useState<Entry | null>(null);
 
   const query = useQuery({
-    queryKey: ["schedule", month, mockState],
-    queryFn: () => fetchSchedule(month, mockState),
+    queryKey: ["schedule", month],
+    queryFn: () => fetchSchedule(month),
     // Retries are out of scope (doc/plan.md); Reload is the way back.
     retry: false,
   });
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["schedule", month] });
+  // Every month: a cross-month entry changes the next month too.
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["schedule"] });
 
   const remove = useMutation({
-    mutationFn: (entry: Entry) => deleteEntry(month, entry.id),
+    mutationFn: (entry: Entry) => deleteEntry(entry.id),
     onSuccess: async () => {
       setToDelete(null);
       await refresh();
@@ -43,7 +44,7 @@ export function ScheduleScreen({ today, mockState }: { today: string; mockState:
   });
 
   const save = async (input: EntryInput) => {
-    await saveEntry(month, input, dialog?.id ?? null, mockState);
+    await saveEntry(input, dialog?.id ?? null);
     setDialog(null);
     await refresh();
   };

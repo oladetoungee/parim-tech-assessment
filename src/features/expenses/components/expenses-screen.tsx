@@ -1,12 +1,12 @@
 "use client";
 
-import { CalendarDays, List, Plus, Receipt } from "lucide-react";
+import { CalendarDays, Download, List, Plus, Receipt } from "lucide-react";
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/app-shell";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { isIsoMonth, monthOf, todayLocal } from "@/lib/dates";
+import { formatMonth, isIsoMonth, monthOf, todayLocal } from "@/lib/dates";
 import { parsePageSize } from "@/lib/pagination";
 import type { Expense } from "@/lib/schemas/expense";
 import { useSearchState } from "@/lib/use-search-state";
@@ -40,9 +40,20 @@ export function ExpensesScreen() {
         title="Expenses"
         description="Everything Alex and Sam have spent."
         actions={
-          <Button onClick={() => add()}>
-            <Plus /> Add expense
-          </Button>
+          <>
+            {/* A plain link: the route answers with a file, so the browser downloads it. */}
+            <a
+              href={view === "calendar" ? `/api/expenses/export?month=${month}` : "/api/expenses/export"}
+              download
+              className={buttonVariants({ variant: "outline" })}
+              title={view === "calendar" ? `Download ${formatMonth(month)} as CSV` : "Download all expenses as CSV"}
+            >
+              <Download /> Export CSV
+            </a>
+            <Button onClick={() => add()}>
+              <Plus /> Add expense
+            </Button>
+          </>
         }
       />
 

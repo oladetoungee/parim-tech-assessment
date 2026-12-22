@@ -1,12 +1,43 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 @import "../style/token.css";
 
 @layer base {
+  * {
+    @apply border-border;
+  }
+
   body {
-    @apply bg-bg font-sans text-fg antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
   }
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+/* Recharts paints its own grey defaults; repaint them with our tokens. */
+@layer components {
+  [data-slot="chart"] .recharts-cartesian-axis-tick text {
+    @apply fill-muted-foreground;
+  }
+  [data-slot="chart"] .recharts-cartesian-grid line[stroke="#ccc"],
+  [data-slot="chart"] .recharts-reference-line [stroke="#ccc"] {
+    @apply stroke-chart-grid;
+  }
+  [data-slot="chart"] .recharts-rectangle.recharts-tooltip-cursor {
+    @apply fill-muted;
+  }
+  [data-slot="chart"] .recharts-curve.recharts-tooltip-cursor {
+    @apply stroke-border;
+  }
+  [data-slot="chart"] .recharts-dot[stroke="#fff"],
+  [data-slot="chart"] .recharts-sector[stroke="#fff"] {
+    @apply stroke-clear;
+  }
+  [data-slot="chart"] .recharts-layer,
+  [data-slot="chart"] .recharts-sector,
+  [data-slot="chart"] .recharts-surface {
+    @apply outline-hidden;
   }
 }

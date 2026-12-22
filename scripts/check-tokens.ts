@@ -27,7 +27,8 @@ const RULES: Rule[] = [
   { name: "black/white/transparent value", pattern: /\b(?:black|white|transparent)\b/g, cssValuesOnly: true },
   { name: "default Tailwind palette", pattern: new RegExp(`\\b[a-z][\\w-]*-(?:${PALETTE})-\\d{2,3}\\b`, "g") },
   // Arbitrary variants such as data-[state=open]: are allowed (Radix needs them); arbitrary values are not.
-  { name: "arbitrary value", pattern: /[\w-]+-\[[^\]\s]+\](?:\/[\w.[\]]+)?(?!:)(?![\w\]-])/g },
+  // A trailing /name: is a named group or peer variant (group-data-[state=open]/tabs:), not a value.
+  { name: "arbitrary value", pattern: /[\w-]+-\[[^\]\s]+\](?!\/[\w-]+:)(?:\/[\w.[\]]+)?(?!:)(?![\w\]-])/g },
   { name: "arbitrary value", pattern: /[\w-]+-\(--[\w-]+\)(?!:)/g },
   { name: "arbitrary value", pattern: /[\w-]+\/\[[^\]\s]+\](?!:)/g },
   { name: "arbitrary property", pattern: /(?<![\w\]-])\[[a-z-]+:[^\]\s]+\](?!:)/g },

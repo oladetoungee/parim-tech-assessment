@@ -1,41 +1,48 @@
 /*
  * Design tokens. This is the only file allowed to hold raw values (pnpm check:tokens).
- * Components use the semantic utilities generated below: bg-surface, text-fg-muted, border-border...
+ * Semantic names follow shadcn/ui (bg-primary, text-muted-foreground, border-border...),
+ * so its components drop in unchanged. Brand values come from the reference CSS in docs/plan.md.
  */
 
 /* Primitive scales. Not exposed as utilities, only referenced by semantic tokens. */
 :root {
-  --neutral-0: oklch(100% 0 0);
-  --neutral-50: oklch(98.5% 0.002 247);
-  --neutral-100: oklch(96.7% 0.003 265);
-  --neutral-200: oklch(92.8% 0.006 265);
-  --neutral-300: oklch(87.2% 0.01 258);
-  --neutral-400: oklch(70.7% 0.022 261);
-  --neutral-500: oklch(55.1% 0.027 264);
-  --neutral-600: oklch(44.6% 0.03 257);
-  --neutral-700: oklch(37.3% 0.034 260);
-  --neutral-800: oklch(27.8% 0.033 256);
-  --neutral-900: oklch(21% 0.034 265);
-  --neutral-950: oklch(13% 0.028 262);
+  --white: #ffffff;
+  --ink: #17232e;
+  --ink-muted: #60717d;
+  --ink-subtle: #8a98a3;
+  --line: #dce1e6;
+  --line-strong: #c4ccd3;
+  --paper: #f6f7f9;
+  --paper-muted: #eef1f4;
 
-  --brand-50: oklch(97% 0.014 237);
-  --brand-100: oklch(93% 0.032 237);
-  --brand-500: oklch(62% 0.16 240);
-  --brand-600: oklch(54% 0.15 242);
-  --brand-700: oklch(47% 0.13 243);
+  --brand: #246052;
+  --brand-hover: #1b4a3f;
+  --brand-subtle: #e9f2ee;
+  --brand-chart: #608e7e;
 
-  --red-50: oklch(97% 0.013 17);
-  --red-600: oklch(57.7% 0.215 27);
-  --red-700: oklch(50.5% 0.19 27);
-  --green-50: oklch(98.2% 0.018 155);
-  --green-600: oklch(62.7% 0.17 149);
-  --green-700: oklch(52.7% 0.137 150);
-  --amber-50: oklch(98.7% 0.022 95);
-  --amber-600: oklch(66.6% 0.179 58);
-  --amber-700: oklch(55.5% 0.163 49);
+  --warn: #7b5118;
+  --warn-subtle: #fbf3e6;
+  --danger: #a5363c;
+  --danger-hover: #8a2c31;
+  --danger-subtle: #fbeced;
 
-  --alpha-shadow: oklch(13% 0.028 262 / 0.08);
-  --alpha-overlay: oklch(13% 0.028 262 / 0.5);
+  --sand: #c2914a;
+  --sand-subtle: #f8efe2;
+  --sky: #2f6f9f;
+  --sky-subtle: #e7f0f7;
+  --plum: #6f4a8e;
+  --plum-subtle: #f1ebf6;
+  --coral: #b5573a;
+  --coral-subtle: #faece7;
+  --rose: #a5364f;
+  --rose-subtle: #f9eaee;
+  --gold: #8a6d12;
+  --gold-subtle: #f7f1dc;
+  --slate: #5b6b78;
+  --slate-subtle: #eef1f4;
+
+  --alpha-shadow: rgb(23 35 46 / 0.08);
+  --alpha-overlay: rgb(23 35 46 / 0.4);
 }
 
 /* Default palette, shadows and radii are switched off: only these tokens generate utilities. */
@@ -50,44 +57,95 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
+  --radius-xs: 0.125rem;
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
   --radius-full: 9999px;
 
+  --shadow-xs: 0 1px 1px 0 var(--alpha-shadow);
   --shadow-sm: 0 1px 2px 0 var(--alpha-shadow);
   --shadow-md: 0 4px 12px -2px var(--alpha-shadow);
   --shadow-lg: 0 12px 32px -8px var(--alpha-shadow);
+
+  /* Layout sizes that Tailwind's spacing scale doesn't cover. */
+  --spacing-sheet: 28rem;
+  --spacing-sidebar: 15rem;
+  --spacing-calendar-cell: 7.5rem;
+  --spacing-chart: 16rem;
+  --spacing-ring: 3px;
+  --spacing-dialog-safe: calc(100% - 2rem);
+}
+
+/* Radix exposes measured sizes as CSS variables; these let components use them without arbitrary values. */
+@theme inline {
+  --spacing-radix-select-trigger-w: var(--radix-select-trigger-width);
+  --spacing-radix-select-trigger-h: var(--radix-select-trigger-height);
+  --spacing-radix-select-content-h: var(--radix-select-content-available-height);
+  --spacing-radix-dropdown-content-h: var(--radix-dropdown-menu-content-available-height);
+  --transform-origin-radix-select: var(--radix-select-content-transform-origin);
+  --transform-origin-radix-dropdown: var(--radix-dropdown-menu-content-transform-origin);
+  --transform-origin-radix-popover: var(--radix-popover-content-transform-origin);
+  --transform-origin-radix-tooltip: var(--radix-tooltip-content-transform-origin);
 }
 
 /* Semantic colors. inline so a theme can swap primitives without rebuilding utilities. */
 @theme inline {
-  --color-bg: var(--neutral-50);
-  --color-surface: var(--neutral-0);
-  --color-surface-muted: var(--neutral-100);
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-card: var(--white);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--white);
+  --color-popover-foreground: var(--ink);
   --color-overlay: var(--alpha-overlay);
 
-  --color-fg: var(--neutral-900);
-  --color-fg-muted: var(--neutral-600);
-  --color-fg-subtle: var(--neutral-500);
-  --color-fg-on-accent: var(--neutral-0);
+  --color-primary: var(--brand);
+  --color-primary-hover: var(--brand-hover);
+  --color-primary-foreground: var(--white);
+  --color-secondary: var(--paper-muted);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--paper-muted);
+  --color-muted-foreground: var(--ink-muted);
+  --color-subtle-foreground: var(--ink-subtle);
+  --color-accent: var(--brand-subtle);
+  --color-accent-foreground: var(--brand);
 
-  --color-border: var(--neutral-200);
-  --color-border-strong: var(--neutral-300);
-  --color-ring: var(--brand-500);
+  --color-destructive: var(--danger);
+  --color-destructive-hover: var(--danger-hover);
+  --color-destructive-subtle: var(--danger-subtle);
+  --color-destructive-foreground: var(--white);
+  --color-warning: var(--warn);
+  --color-warning-subtle: var(--warn-subtle);
+  --color-success: var(--brand);
+  --color-success-subtle: var(--brand-subtle);
 
-  --color-accent: var(--brand-600);
-  --color-accent-hover: var(--brand-700);
-  --color-accent-subtle: var(--brand-50);
+  --color-border: var(--line);
+  --color-border-strong: var(--line-strong);
+  --color-input: var(--line);
+  --color-ring: var(--brand-chart);
 
-  --color-danger: var(--red-600);
-  --color-danger-hover: var(--red-700);
-  --color-danger-subtle: var(--red-50);
-  --color-success: var(--green-600);
-  --color-success-subtle: var(--green-50);
-  --color-warning: var(--amber-600);
-  --color-warning-subtle: var(--amber-50);
+  /* Charts: series 1 and 2 are the two members; the trend uses chart-1. */
+  --color-chart-1: var(--brand-chart);
+  --color-chart-2: var(--sand);
+  --color-chart-grid: var(--line);
 
-  --color-none: transparent;
+  /* One fg/bg pair per expense category (see src/features/expenses/categories.ts). */
+  --color-cat-groceries: var(--brand);
+  --color-cat-groceries-subtle: var(--brand-subtle);
+  --color-cat-transport: var(--sky);
+  --color-cat-transport-subtle: var(--sky-subtle);
+  --color-cat-housing: var(--plum);
+  --color-cat-housing-subtle: var(--plum-subtle);
+  --color-cat-dining: var(--coral);
+  --color-cat-dining-subtle: var(--coral-subtle);
+  --color-cat-health: var(--rose);
+  --color-cat-health-subtle: var(--rose-subtle);
+  --color-cat-entertainment: var(--gold);
+  --color-cat-entertainment-subtle: var(--gold-subtle);
+  --color-cat-other: var(--slate);
+  --color-cat-other-subtle: var(--slate-subtle);
+
+  --color-clear: transparent;
   --color-current: currentColor;
 }

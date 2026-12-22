@@ -105,11 +105,10 @@ export function DashboardScreen() {
 function Kpis({ data }: { data: Dashboard }) {
   const change = percentChange(data.totalCents, data.previousTotalCents);
   const previous = formatMonthShort(addMonths(data.month, -1));
-  const top = data.byCategory[0];
   const average = data.count ? Math.round(data.totalCents / data.count) : 0;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-3">
       <Kpi icon={Banknote} label="Total spent" value={formatEur(data.totalCents)} hint={`${previous}: ${formatEur(data.previousTotalCents)}`} />
       <Kpi
         icon={Receipt}
@@ -128,23 +127,12 @@ function Kpis({ data }: { data: Dashboard }) {
             : `${formatEur(Math.abs(data.totalCents - data.previousTotalCents))} ${data.totalCents >= data.previousTotalCents ? "more" : "less"}`
         }
       />
-      {top ? (
-        <Kpi
-          iconNode={<CategoryIcon category={top.category} />}
-          label="Top category"
-          value={CATEGORIES[top.category].label}
-          hint={`${formatEur(top.totalCents)} · ${Math.round((top.totalCents / data.totalCents) * 100)}% of the month`}
-        />
-      ) : (
-        <Kpi icon={ChartPie} label="Top category" value="—" hint="No expenses yet" />
-      )}
     </div>
   );
 }
 
-function Kpi({ icon: Icon, iconNode, label, value, hint, tone = "neutral" }: {
-  icon?: LucideIcon;
-  iconNode?: ReactNode;
+function Kpi({ icon: Icon, label, value, hint, tone = "neutral" }: {
+  icon: LucideIcon;
   label: string;
   value: string;
   hint: string;
@@ -155,20 +143,16 @@ function Kpi({ icon: Icon, iconNode, label, value, hint, tone = "neutral" }: {
       <CardContent className="space-y-3 px-5">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-muted-foreground">{label}</span>
-          {iconNode ?? (
-            Icon && (
-              <span
-                className={cn(
-                  "flex size-8 items-center justify-center rounded-md",
-                  tone === "neutral" && "bg-accent text-accent-foreground",
-                  tone === "up" && "bg-warning-subtle text-warning",
-                  tone === "down" && "bg-success-subtle text-success",
-                )}
-              >
-                <Icon className="size-4" aria-hidden />
-              </span>
-            )
-          )}
+          <span
+            className={cn(
+              "flex size-8 items-center justify-center rounded-md",
+              tone === "neutral" && "bg-accent text-accent-foreground",
+              tone === "up" && "bg-warning-subtle text-warning",
+              tone === "down" && "bg-success-subtle text-success",
+            )}
+          >
+            <Icon className="size-4" aria-hidden />
+          </span>
         </div>
         <p className="truncate text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
         <p className="truncate text-xs text-muted-foreground">{hint}</p>
@@ -349,8 +333,8 @@ function Trend({ data, onSelect }: { data: Dashboard; onSelect: (month: string) 
 function DashboardSkeleton() {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
+      <div className="grid gap-4 sm:grid-cols-3">
+        {Array.from({ length: 3 }, (_, i) => (
           <Skeleton key={i} className="h-32 rounded-lg" />
         ))}
       </div>
